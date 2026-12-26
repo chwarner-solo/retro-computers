@@ -1,7 +1,7 @@
 mod common;
 
 use chip::Processor;
-use mos6502::{BusCycle, Cpu, Input};
+use mos6502::{BusCycle, Input};
 
 use common::booted;
 

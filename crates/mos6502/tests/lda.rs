@@ -35,3 +35,16 @@ fn lda_sets_zero_and_negative_from_the_value() {
         assert_eq!(cpu.negative(), negative, "N for {value:#04x}");
     }
 }
+
+#[test]
+fn lda_zero_page_reads_through_the_operand_address() {
+    let (cpu, out) = booted().tick(Input::data(0xA5));
+    assert_eq!(out, BusCycle::read(0x8001));
+
+    let (cpu, out) = cpu.tick(Input::data(0x10)); // operand: an address
+    assert_eq!(out, BusCycle::read(0x0010));
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8002));
+    assert_eq!(cpu.a(), 0x42);
+}

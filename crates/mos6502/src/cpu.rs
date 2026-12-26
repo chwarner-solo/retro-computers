@@ -12,7 +12,7 @@ enum Step {
     ResetHi,
     LoadVector { lo: u8 },
     Decode,
-    Execute(Instruction), // the Instruction Register
+    Execute { ir: Instruction, t: u8 }, // the Instruction Register
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,20 +71,30 @@ impl Cpu {
         };
         let next = Self {
             pc: self.pc.wrapping_add(1),
-            step: Step::Execute(ir),
+            step: Step::Execute { ir, t: 1 },
             ..self
         };
         match ir.mode {
-            Mode::Immediate => (next, BusCycle::read(next.pc)),
+            Mode::Immediate | Mode::ZeroPage => (next, BusCycle::read(next.pc)),
         }
     }
 
-    fn execute(self, ir: Instruction, data: u8) -> (Self, BusCycle) {
-        match ir.mode {
-            Mode::Immediate => {
+    fn execute(self, ir: Instruction, t: u8, data: u8) -> (Self, BusCycle) {
+        match (ir.mode, t) {
+            (Mode::Immediate, 1) => {
                 let pc = self.pc.wrapping_add(1);
                 Self { pc, ..self }.apply(ir.op, data).fetch_opcode()
             }
+            (Mode::ZeroPage, 1) => (
+                Self {
+                    pc: self.pc.wrapping_add(1),
+                    step: Step::Execute { ir, t: 2 },
+                    ..self
+                },
+                BusCycle::read(u16::from(data)),
+            ),
+            (Mode::ZeroPage, 2) => self.apply(ir.op, data).fetch_opcode(),
+            _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
     }
 
@@ -134,7 +144,7 @@ impl Processor for Cpu {
                 Self { pc, ..self }.fetch_opcode()
             }
             Step::Decode => self.decode(input.data),
-            Step::Execute(ir) => self.execute(ir, input.data),
+            Step::Execute { ir, t } => self.execute(ir, t, input.data),
         }
     }
 }

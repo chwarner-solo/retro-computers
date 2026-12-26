@@ -1,5 +1,5 @@
 use chip::Processor;
-use mos6502::{BusCycle, Cpu, Input};
+use mos6502::{BusCycle, Input};
 
 mod common;
 use common::booted;
