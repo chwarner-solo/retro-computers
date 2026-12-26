@@ -85,14 +85,24 @@ impl Cpu {
                 let pc = self.pc.wrapping_add(1);
                 Self { pc, ..self }.apply(ir.op, data).fetch_opcode()
             }
-            (Mode::ZeroPage, 1) => (
-                Self {
-                    pc: self.pc.wrapping_add(1),
-                    step: Step::Execute { ir, t: 2 },
-                    ..self
-                },
-                BusCycle::read(u16::from(data)),
-            ),
+            (Mode::ZeroPage, 1) => {
+                let addr = u16::from(data);
+                let cycle = match ir.op {
+                    Operation::Sta => BusCycle::write(addr, self.a),
+                    Operation::Stx => BusCycle::write(addr, self.x),
+                    Operation::Sty => BusCycle::write(addr, self.y),
+                    Operation::Lda | Operation::Ldx | Operation::Ldy => BusCycle::read(addr),
+                };
+
+                (
+                    Self {
+                        pc: self.pc.wrapping_add(1),
+                        step: Step::Execute { ir, t: 2 },
+                        ..self
+                    },
+                    cycle,
+                )
+            }
             (Mode::ZeroPage, 2) => self.apply(ir.op, data).fetch_opcode(),
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
@@ -115,6 +125,7 @@ impl Cpu {
                 p: self.p.with_nz(value),
                 ..self
             },
+            Operation::Sta | Operation::Stx | Operation::Sty => self,
         }
     }
 }

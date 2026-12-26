@@ -47,4 +47,12 @@ impl BusCycle {
             sync: true,
         }
     }
+
+    pub const fn write(addr: u16, value: u8) -> Self {
+        Self {
+            addr,
+            op: Op::Write(value),
+            sync: false,
+        }
+    }
 }
