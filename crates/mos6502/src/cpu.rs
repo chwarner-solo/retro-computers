@@ -18,6 +18,7 @@ enum Step {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cpu {
     a: u8,
+    x: u8,
     p: Status,
     pc: u16,
     step: Step,
@@ -27,6 +28,7 @@ impl Cpu {
     pub fn reset() -> Self {
         Self {
             a: 0,
+            x: 0,
             p: Status::default(),
             pc: 0,
             step: Step::ResetLo,
@@ -35,6 +37,9 @@ impl Cpu {
 
     pub const fn a(&self) -> u8 {
         self.a
+    }
+    pub const fn x(&self) -> u8 {
+        self.x
     }
     pub const fn zero(&self) -> bool {
         self.p.zero()
@@ -81,6 +86,11 @@ impl Cpu {
         match op {
             Operation::Lda => Self {
                 a: value,
+                p: self.p.with_nz(value),
+                ..self
+            },
+            Operation::Ldx => Self {
+                x: value,
                 p: self.p.with_nz(value),
                 ..self
             },

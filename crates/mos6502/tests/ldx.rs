@@ -1,0 +1,18 @@
+use chip::Processor;
+use mos6502::{BusCycle, Cpu, Input};
+
+#[test]
+fn ldx_immediate_loads_x_and_sets_flags() {
+    let (cpu, _) = Cpu::reset().tick(Input::default());
+    let (cpu, _) = cpu.tick(Input::data(0x00));
+    let (cpu, _) = cpu.tick(Input::data(0x80));
+
+    let (cpu, out) = cpu.tick(Input::data(0xA2));
+    assert_eq!(out, BusCycle::read(0x8001));
+
+    let (cpu, out) = cpu.tick(Input::data(0x80));
+    assert_eq!(out, BusCycle::fetch(0x8002));
+    assert_eq!(cpu.x(), 0x80);
+    assert!(cpu.negative());
+    assert!(!cpu.zero());
+}
