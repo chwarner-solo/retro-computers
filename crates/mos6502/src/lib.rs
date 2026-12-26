@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod cpu;
+mod decode;
 mod pins;
 
 pub use cpu::Cpu;

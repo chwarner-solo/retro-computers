@@ -1,5 +1,9 @@
-use chip::Processor;
+mod status;
 
+use chip::Processor;
+use status::Status;
+
+use crate::decode::{Instruction, Mode, OPCODES, Operation};
 use crate::pins::{BusCycle, Input};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -8,10 +12,13 @@ enum Step {
     ResetHi,
     LoadVector { lo: u8 },
     Decode,
+    Execute(Instruction), // the Instruction Register
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cpu {
+    a: u8,
+    p: Status,
     pc: u16,
     step: Step,
 }
@@ -19,9 +26,22 @@ pub struct Cpu {
 impl Cpu {
     pub fn reset() -> Self {
         Self {
+            a: 0,
+            p: Status::default(),
             pc: 0,
             step: Step::ResetLo,
         }
+    }
+
+    pub const fn a(&self) -> u8 {
+        self.a
+    }
+    pub const fn zero(&self) -> bool {
+        self.p.zero()
+    }
+
+    pub const fn negative(&self) -> bool {
+        self.p.negative()
     }
 
     fn fetch_opcode(self) -> (Self, BusCycle) {
@@ -32,6 +52,39 @@ impl Cpu {
             },
             BusCycle::fetch(self.pc),
         )
+    }
+
+    fn decode(self, opcode: u8) -> (Self, BusCycle) {
+        let Some(ir) = OPCODES[opcode as usize] else {
+            todo!("opcode {opcode:#04x}")
+        };
+        let next = Self {
+            pc: self.pc.wrapping_add(1),
+            step: Step::Execute(ir),
+            ..self
+        };
+        match ir.mode {
+            Mode::Immediate => (next, BusCycle::read(next.pc)),
+        }
+    }
+
+    fn execute(self, ir: Instruction, data: u8) -> (Self, BusCycle) {
+        match ir.mode {
+            Mode::Immediate => {
+                let pc = self.pc.wrapping_add(1);
+                Self { pc, ..self }.apply(ir.op, data).fetch_opcode()
+            }
+        }
+    }
+
+    fn apply(self, op: Operation, value: u8) -> Self {
+        match op {
+            Operation::Lda => Self {
+                a: value,
+                p: self.p.with_nz(value),
+                ..self
+            },
+        }
     }
 }
 
@@ -59,7 +112,8 @@ impl Processor for Cpu {
                 let pc = u16::from_le_bytes([lo, input.data]);
                 Self { pc, ..self }.fetch_opcode()
             }
-            _ => todo!(),
+            Step::Decode => self.decode(input.data),
+            Step::Execute(ir) => self.execute(ir, input.data),
         }
     }
 }
