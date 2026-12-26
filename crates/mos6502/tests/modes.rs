@@ -265,7 +265,6 @@ fn absolute() {
     }
 }
 #[test]
-#[ignore = "not built yet"]
 fn absolute_x() {
     for case in [
         Case {

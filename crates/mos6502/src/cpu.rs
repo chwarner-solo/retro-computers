@@ -12,7 +12,7 @@ enum Step {
     ResetHi,
     LoadVector { lo: u8 },
     Decode,
-    Execute { ir: Instruction, t: u8, latch: u8 }, // the Instruction Register
+    Execute { ir: Instruction, t: u8, latch: u16 }, // the Instruction Register
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,11 +79,12 @@ impl Cpu {
             | Mode::ZeroPage
             | Mode::ZeroPageX
             | Mode::ZeroPageY
-            | Mode::Absolute => (next, BusCycle::read(next.pc)),
+            | Mode::Absolute
+            | Mode::AbsoluteX => (next, BusCycle::read(next.pc)),
         }
     }
 
-    fn execute(self, ir: Instruction, t: u8, latch: u8, data: u8) -> (Self, BusCycle) {
+    fn execute(self, ir: Instruction, t: u8, latch: u16, data: u8) -> (Self, BusCycle) {
         match (ir.mode, t) {
             (Mode::Immediate, 1) => {
                 let pc = self.pc.wrapping_add(1);
@@ -108,19 +109,19 @@ impl Cpu {
                     step: Step::Execute {
                         ir,
                         t: 2,
-                        latch: data,
+                        latch: u16::from(data),
                     },
                     ..self
                 },
                 BusCycle::read(u16::from(data)),
             ),
-            (Mode::Absolute, 1) => {
+            (Mode::Absolute | Mode::AbsoluteX, 1) => {
                 let next = Self {
                     pc: self.pc.wrapping_add(1),
                     step: Step::Execute {
                         ir,
                         t: 2,
-                        latch: data,
+                        latch: u16::from(data),
                     },
                     ..self
                 };
@@ -132,11 +133,18 @@ impl Cpu {
                     step: Step::Execute {
                         ir,
                         t: 3,
-                        latch: data,
+                        latch: latch,
                     },
                     ..self
                 },
-                self.access(ir.op, u16::from_le_bytes([latch, data])),
+                self.access(ir.op, u16::from_le_bytes([latch as u8, data])),
+            ),
+            (Mode::AbsoluteX, 3) => (
+                Self {
+                    step: Step::Execute { ir, t: 4, latch },
+                    ..self
+                },
+                self.access(ir.op, latch),
             ),
             (Mode::ZeroPageX | Mode::ZeroPageY, 2) => {
                 let index = if ir.mode == Mode::ZeroPageY {
@@ -144,7 +152,7 @@ impl Cpu {
                 } else {
                     self.x
                 };
-                let addr = u16::from(latch.wrapping_add(index));
+                let addr = u16::from((latch as u8).wrapping_add(index));
                 (
                     Self {
                         step: Step::Execute { ir, t: 3, latch },
@@ -153,9 +161,35 @@ impl Cpu {
                     self.access(ir.op, addr),
                 )
             }
-            (Mode::ZeroPage, 2) | (Mode::ZeroPageX | Mode::ZeroPageY, 3) | (Mode::Absolute, 3) => {
-                self.apply(ir.op, data).fetch_opcode()
+            (Mode::AbsoluteX, 2) => {
+                let base = u16::from_le_bytes([latch as u8, data]);
+                let addr = base.wrapping_add(u16::from(self.x));
+                let partial = (base & 0xFF00) | (addr & 0x00FF);
+                let next = Self {
+                    pc: self.pc.wrapping_add(1),
+                    ..self
+                };
+
+                if partial == addr && !ir.op.is_store() {
+                    let step = Step::Execute {
+                        ir,
+                        t: 4,
+                        latch: addr,
+                    };
+                    (Self { step, ..next }, next.access(ir.op, addr))
+                } else {
+                    let step = Step::Execute {
+                        ir,
+                        t: 3,
+                        latch: addr,
+                    };
+                    (Self { step, ..next }, BusCycle::read(partial))
+                }
             }
+            (Mode::ZeroPage, 2)
+            | (Mode::ZeroPageX | Mode::ZeroPageY, 3)
+            | (Mode::Absolute, 3)
+            | (Mode::AbsoluteX, 4) => self.apply(ir.op, data).fetch_opcode(),
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
     }

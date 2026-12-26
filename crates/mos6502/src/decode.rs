@@ -8,6 +8,12 @@ pub(crate) enum Operation {
     Sty,
 }
 
+impl Operation {
+    pub(crate) const fn is_store(self) -> bool {
+        matches!(self, Self::Sta | Self::Stx | Self::Sty)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {
     Immediate,
@@ -15,6 +21,7 @@ pub(crate) enum Mode {
     ZeroPageX,
     ZeroPageY,
     Absolute,
+    AbsoluteX,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +67,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x96] = Some(Instruction {
         op: Operation::Stx,
         mode: Mode::ZeroPageY,
+    });
+    table[0x9D] = Some(Instruction {
+        op: Operation::Sta,
+        mode: Mode::AbsoluteX,
     });
     table[0xA0] = Some(Instruction {
         op: Operation::Ldy,
@@ -108,6 +119,14 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xB6] = Some(Instruction {
         op: Operation::Ldx,
         mode: Mode::ZeroPageY,
+    });
+    table[0xBD] = Some(Instruction {
+        op: Operation::Lda,
+        mode: Mode::AbsoluteX,
+    });
+    table[0xBC] = Some(Instruction {
+        op: Operation::Ldy,
+        mode: Mode::AbsoluteX,
     });
     table
 };
