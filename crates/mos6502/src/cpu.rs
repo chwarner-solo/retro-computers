@@ -87,12 +87,7 @@ impl Cpu {
             }
             (Mode::ZeroPage, 1) => {
                 let addr = u16::from(data);
-                let cycle = match ir.op {
-                    Operation::Sta => BusCycle::write(addr, self.a),
-                    Operation::Stx => BusCycle::write(addr, self.x),
-                    Operation::Sty => BusCycle::write(addr, self.y),
-                    Operation::Lda | Operation::Ldx | Operation::Ldy => BusCycle::read(addr),
-                };
+                let cycle = self.access(ir.op, addr);
 
                 (
                     Self {
@@ -126,6 +121,15 @@ impl Cpu {
                 ..self
             },
             Operation::Sta | Operation::Stx | Operation::Sty => self,
+        }
+    }
+
+    fn access(self, op: Operation, addr: u16) -> BusCycle {
+        match op {
+            Operation::Sta => BusCycle::write(addr, self.a),
+            Operation::Stx => BusCycle::write(addr, self.x),
+            Operation::Sty => BusCycle::write(addr, self.y),
+            Operation::Lda | Operation::Ldx | Operation::Ldy => BusCycle::read(addr),
         }
     }
 }
