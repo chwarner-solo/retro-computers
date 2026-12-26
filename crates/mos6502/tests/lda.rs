@@ -48,3 +48,23 @@ fn lda_zero_page_reads_through_the_operand_address() {
     assert_eq!(out, BusCycle::fetch(0x8002));
     assert_eq!(cpu.a(), 0x42);
 }
+
+#[test]
+fn lda_zero_page_x_adds_the_index_to_the_address() {
+    // LDX #$05
+    let (cpu, _) = booted().tick(Input::data(0xA2));
+    let (cpu, _) = cpu.tick(Input::data(0x05));
+
+    let (cpu, out) = cpu.tick(Input::data(0xB5)); // LDA $10,X
+    assert_eq!(out, BusCycle::read(0x8003));
+
+    let (cpu, out) = cpu.tick(Input::data(0x10)); // base address
+    assert_eq!(out, BusCycle::read(0x0010)); // value is thrown away
+
+    let (cpu, out) = cpu.tick(Input::data(0xFF)); // junk, must be ignored
+    assert_eq!(out, BusCycle::read(0x0015));
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8004));
+    assert_eq!(cpu.a(), 0x42);
+}

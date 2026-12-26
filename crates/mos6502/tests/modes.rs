@@ -163,29 +163,28 @@ fn zero_page() {
 }
 
 #[test]
-#[ignore]
 fn zero_page_x() {
     for case in [
         Case {
             setup: LOAD,
-            instr: &[0x85, 0x10],
+            instr: &[0xB5, 0x10],
             trace: &[OP1, R(0x0010), R(0x0015)],
             loads: Some(Cpu::a),
         },
         Case {
             setup: LOAD,
-            instr: &[0x84, 0x10],
+            instr: &[0xB4, 0x10],
             trace: &[OP1, R(0x0010), R(0x0015)],
             loads: Some(Cpu::y),
         },
         Case {
-            setup: LOAD,
+            setup: A_X,
             instr: &[0x95, 0x10],
             trace: &[OP1, R(0x0010), W(0x0015, 0x42)],
             loads: None,
         },
         Case {
-            setup: LOAD,
+            setup: Y_X,
             instr: &[0x94, 0x10],
             trace: &[OP1, R(0x0010), W(0x0015, 0x42)],
             loads: None,
@@ -193,7 +192,7 @@ fn zero_page_x() {
         // wraps inside page zero: $FE + 5 = $03
         Case {
             setup: LOAD,
-            instr: &[0x85, 0xFE],
+            instr: &[0xB5, 0xFE],
             trace: &[OP1, R(0x00FE), R(0x0003)],
             loads: Some(Cpu::a),
         },
@@ -203,12 +202,11 @@ fn zero_page_x() {
 }
 
 #[test]
-#[ignore = "not built yet"]
 fn zero_page_y() {
     for case in [
         Case {
             setup: LOAD,
-            instr: &[0x86, 0x10],
+            instr: &[0xB6, 0x10],
             trace: &[OP1, R(0x0010), R(0x0015)],
             loads: Some(Cpu::x),
         },
