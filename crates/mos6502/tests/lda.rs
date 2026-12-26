@@ -1,13 +1,8 @@
+mod common;
+use common::booted;
+
 use chip::Processor;
 use mos6502::{BusCycle, Cpu, Input};
-
-/// a CPU that has just reqeust its first opcode at $8000.
-fn booted() -> Cpu {
-    let (cpu, _) = Cpu::reset().tick(Input::default());
-    let (cpu, _) = cpu.tick(Input::data(0x00));
-    let (cpu, _) = cpu.tick(Input::data(0x80));
-    cpu
-}
 
 fn lda(value: u8) -> Cpu {
     let (cpu, _) = booted().tick(Input::data(0xA9));
