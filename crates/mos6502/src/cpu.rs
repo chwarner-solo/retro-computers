@@ -19,6 +19,7 @@ enum Step {
 pub struct Cpu {
     a: u8,
     x: u8,
+    y: u8,
     p: Status,
     pc: u16,
     step: Step,
@@ -29,6 +30,7 @@ impl Cpu {
         Self {
             a: 0,
             x: 0,
+            y: 0,
             p: Status::default(),
             pc: 0,
             step: Step::ResetLo,
@@ -40,6 +42,10 @@ impl Cpu {
     }
     pub const fn x(&self) -> u8 {
         self.x
+    }
+
+    pub const fn y(&self) -> u8 {
+        self.y
     }
     pub const fn zero(&self) -> bool {
         self.p.zero()
@@ -91,6 +97,11 @@ impl Cpu {
             },
             Operation::Ldx => Self {
                 x: value,
+                p: self.p.with_nz(value),
+                ..self
+            },
+            Operation::Ldy => Self {
+                y: value,
                 p: self.p.with_nz(value),
                 ..self
             },

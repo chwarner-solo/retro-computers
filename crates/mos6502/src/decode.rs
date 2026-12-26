@@ -2,6 +2,7 @@
 pub(crate) enum Operation {
     Lda,
     Ldx,
+    Ldy,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +24,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0xA2] = Some(Instruction {
         op: Operation::Ldx,
+        mode: Mode::Immediate,
+    });
+    table[0xA0] = Some(Instruction {
+        op: Operation::Ldy,
         mode: Mode::Immediate,
     });
 
