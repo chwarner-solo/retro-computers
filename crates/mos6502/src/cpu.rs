@@ -75,9 +75,11 @@ impl Cpu {
             ..self
         };
         match ir.mode {
-            Mode::Immediate | Mode::ZeroPage | Mode::ZeroPageX | Mode::ZeroPageY => {
-                (next, BusCycle::read(next.pc))
-            }
+            Mode::Immediate
+            | Mode::ZeroPage
+            | Mode::ZeroPageX
+            | Mode::ZeroPageY
+            | Mode::Absolute => (next, BusCycle::read(next.pc)),
         }
     }
 
@@ -112,6 +114,30 @@ impl Cpu {
                 },
                 BusCycle::read(u16::from(data)),
             ),
+            (Mode::Absolute, 1) => {
+                let next = Self {
+                    pc: self.pc.wrapping_add(1),
+                    step: Step::Execute {
+                        ir,
+                        t: 2,
+                        latch: data,
+                    },
+                    ..self
+                };
+                (next, BusCycle::read(next.pc))
+            }
+            (Mode::Absolute, 2) => (
+                Self {
+                    pc: self.pc.wrapping_add(1),
+                    step: Step::Execute {
+                        ir,
+                        t: 3,
+                        latch: data,
+                    },
+                    ..self
+                },
+                self.access(ir.op, u16::from_le_bytes([latch, data])),
+            ),
             (Mode::ZeroPageX | Mode::ZeroPageY, 2) => {
                 let index = if ir.mode == Mode::ZeroPageY {
                     self.y
@@ -127,7 +153,7 @@ impl Cpu {
                     self.access(ir.op, addr),
                 )
             }
-            (Mode::ZeroPage, 2) | (Mode::ZeroPageX | Mode::ZeroPageY, 3) => {
+            (Mode::ZeroPage, 2) | (Mode::ZeroPageX | Mode::ZeroPageY, 3) | (Mode::Absolute, 3) => {
                 self.apply(ir.op, data).fetch_opcode()
             }
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),

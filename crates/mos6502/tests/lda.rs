@@ -68,3 +68,19 @@ fn lda_zero_page_x_adds_the_index_to_the_address() {
     assert_eq!(out, BusCycle::fetch(0x8004));
     assert_eq!(cpu.a(), 0x42);
 }
+
+#[test]
+fn lda_absolute_reads_from_a_two_byte_address() {
+    let (cpu, out) = booted().tick(Input::data(0xAD)); // LDA $1234
+    assert_eq!(out, BusCycle::read(0x8001));
+
+    let (cpu, out) = cpu.tick(Input::data(0x34)); // address low
+    assert_eq!(out, BusCycle::read(0x8002));
+
+    let (cpu, out) = cpu.tick(Input::data(0x12)); // address high
+    assert_eq!(out, BusCycle::read(0x1234));
+
+    let (cpu, out) = cpu.tick(Input::data(0x42)); // value at $1234
+    assert_eq!(out, BusCycle::fetch(0x8003));
+    assert_eq!(cpu.a(), 0x42);
+}

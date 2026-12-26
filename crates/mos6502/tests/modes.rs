@@ -222,7 +222,6 @@ fn zero_page_y() {
 }
 
 #[test]
-#[ignore = "not built yet"]
 fn absolute() {
     for case in [
         Case {
