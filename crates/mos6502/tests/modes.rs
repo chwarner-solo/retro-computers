@@ -305,7 +305,6 @@ fn absolute_x() {
 }
 
 #[test]
-#[ignore = "not built yet"]
 fn absolute_y() {
     for case in [
         Case {

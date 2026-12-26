@@ -22,6 +22,7 @@ pub(crate) enum Mode {
     ZeroPageY,
     Absolute,
     AbsoluteX,
+    AbsoluteY,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +73,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Sta,
         mode: Mode::AbsoluteX,
     });
+    table[0x99] = Some(Instruction {
+        op: Operation::Sta,
+        mode: Mode::AbsoluteY,
+    });
     table[0xA0] = Some(Instruction {
         op: Operation::Ldy,
         mode: Mode::Immediate,
@@ -120,13 +125,21 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Ldx,
         mode: Mode::ZeroPageY,
     });
-    table[0xBD] = Some(Instruction {
+    table[0xB9] = Some(Instruction {
         op: Operation::Lda,
-        mode: Mode::AbsoluteX,
+        mode: Mode::AbsoluteY,
     });
     table[0xBC] = Some(Instruction {
         op: Operation::Ldy,
         mode: Mode::AbsoluteX,
+    });
+    table[0xBD] = Some(Instruction {
+        op: Operation::Lda,
+        mode: Mode::AbsoluteX,
+    });
+    table[0xBE] = Some(Instruction {
+        op: Operation::Ldx,
+        mode: Mode::AbsoluteY,
     });
     table
 };

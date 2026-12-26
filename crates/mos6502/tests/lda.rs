@@ -123,3 +123,42 @@ fn lda_absolute_x_takes_an_extra_cycle_across_a_page() {
     assert_eq!(out, BusCycle::fetch(0x8005));
     assert_eq!(cpu.a(), 0x42);
 }
+
+/// A booted CPU that has run LDY #$05 and just fetched at $8002.
+fn with_y_5() -> Cpu {
+    let (cpu, _) = booted().tick(Input::data(0xA0));
+    let (cpu, _) = cpu.tick(Input::data(0x05));
+    cpu
+}
+
+#[test]
+fn lda_absolute_y_adds_the_index() {
+    let (cpu, out) = with_y_5().tick(Input::data(0xB9)); // LDA $1234,Y
+    assert_eq!(out, BusCycle::read(0x8003));
+
+    let (cpu, out) = cpu.tick(Input::data(0x34));
+    assert_eq!(out, BusCycle::read(0x8004));
+
+    let (cpu, out) = cpu.tick(Input::data(0x12));
+    assert_eq!(out, BusCycle::read(0x1239));
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8005));
+    assert_eq!(cpu.a(), 0x42);
+}
+
+#[test]
+fn lda_absolute_y_takes_an_extra_cycle_across_a_page() {
+    let (cpu, _) = with_y_5().tick(Input::data(0xB9)); // LDA $12FF,Y
+    let (cpu, _) = cpu.tick(Input::data(0xFF));
+
+    let (cpu, out) = cpu.tick(Input::data(0x12));
+    assert_eq!(out, BusCycle::read(0x1204)); // carry not applied yet
+
+    let (cpu, out) = cpu.tick(Input::data(0x99)); // wrong value, ignored
+    assert_eq!(out, BusCycle::read(0x1304));
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8005));
+    assert_eq!(cpu.a(), 0x42);
+}
