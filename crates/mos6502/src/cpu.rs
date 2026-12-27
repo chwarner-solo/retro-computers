@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Instruction, Mode, OPCODES, Operation};
+use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -107,6 +107,7 @@ impl Cpu {
             | Mode::AbsoluteX
             | Mode::AbsoluteY
             | Mode::IndirectX
+            | Mode::Relative
             | Mode::IndirectY => (next, BusCycle::read(next.pc)),
         }
     }
@@ -252,6 +253,35 @@ impl Cpu {
                 };
                 (Self { step, ..self }, self.access(ir.op, addr))
             }
+            (Mode::Relative, 1) => {
+                let next = Self {
+                    pc: self.pc.wrapping_add(1),
+                    ..self
+                };
+                match ir.op {
+                    Operation::Branch(flag, when) if next.flag(flag) == when => {
+                        let step = Step::Execute {
+                            ir,
+                            t: 2,
+                            latch: u16::from(data),
+                        };
+                        (Self { step, ..next }, BusCycle::read(next.pc))
+                    }
+                    _ => next.fetch_opcode(),
+                }
+            }
+            (Mode::Relative, 2) => {
+                let target = self.pc.wrapping_add_signed(i16::from(latch as u8 as i8));
+                let partial = (self.pc & 0xFF00) | (target & 0x00FF);
+                let next = Self { pc: target, ..self };
+                if partial == target {
+                    next.fetch_opcode()
+                } else {
+                    let step = Step::Execute { ir, t: 3, latch };
+                    (Self { step, ..next }, BusCycle::read(partial))
+                }
+            }
+            (Mode::Relative, 3) => self.fetch_opcode(),
             (Mode::ZeroPage, 2)
             | (Mode::ZeroPageX | Mode::ZeroPageY, 3)
             | (Mode::Absolute, 3)
@@ -320,7 +350,11 @@ impl Cpu {
                 p: self.p.with_nz(self.s),
                 ..self
             },
-            Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
+            Operation::Sta
+            | Operation::Stx
+            | Operation::Sty
+            | Operation::Jmp
+            | Operation::Branch(..) => self,
         }
     }
 
@@ -341,7 +375,8 @@ impl Cpu {
             | Operation::Sei
             | Operation::Tsx
             | Operation::Txs
-            | Operation::Adc => BusCycle::read(addr),
+            | Operation::Adc
+            | Operation::Branch(..) => BusCycle::read(addr),
         }
     }
 
@@ -367,6 +402,15 @@ impl Cpu {
             },
             cycle,
         )
+    }
+
+    const fn flag(self, flag: Flag) -> bool {
+        match flag {
+            Flag::Carry => self.p.carry(),
+            Flag::Zero => self.p.zero(),
+            Flag::Overflow => self.p.overflow(),
+            Flag::Negative => self.p.negative(),
+        }
     }
 }
 

@@ -1,3 +1,5 @@
+use crate::decode::Operation::Branch;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Operation {
     Lda,
@@ -16,6 +18,7 @@ pub(crate) enum Operation {
     Sed,
     Txs,
     Tsx,
+    Branch(Flag, bool),
 }
 
 impl Operation {
@@ -36,6 +39,7 @@ pub(crate) enum Mode {
     AbsoluteY,
     IndirectX,
     IndirectY,
+    Relative,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,12 +48,28 @@ pub(crate) struct Instruction {
     pub mode: Mode,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Flag {
+    Carry,
+    Zero,
+    Overflow,
+    Negative,
+}
+
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
 
+    table[0x10] = Some(Instruction {
+        op: Operation::Branch(Flag::Negative, false),
+        mode: Mode::Relative,
+    });
     table[0x18] = Some(Instruction {
         op: Operation::Clc,
         mode: Mode::Implied,
+    });
+    table[0x30] = Some(Instruction {
+        op: Operation::Branch(Flag::Negative, true),
+        mode: Mode::Relative,
     });
     table[0x38] = Some(Instruction {
         op: Operation::Sec,
@@ -59,6 +79,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Jmp,
         mode: Mode::Absolute,
     });
+    table[0x50] = Some(Instruction {
+        op: Operation::Branch(Flag::Overflow, false),
+        mode: Mode::Relative,
+    });
     table[0x58] = Some(Instruction {
         op: Operation::Cli,
         mode: Mode::Implied,
@@ -66,6 +90,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x69] = Some(Instruction {
         op: Operation::Adc,
         mode: Mode::Immediate,
+    });
+    table[0x70] = Some(Instruction {
+        op: Operation::Branch(Flag::Overflow, true),
+        mode: Mode::Relative,
     });
     table[0x78] = Some(Instruction {
         op: Operation::Sei,
@@ -98,6 +126,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x8E] = Some(Instruction {
         op: Operation::Stx,
         mode: Mode::Absolute,
+    });
+    table[0x90] = Some(Instruction {
+        op: Operation::Branch(Flag::Carry, false),
+        mode: Mode::Relative,
     });
     table[0x91] = Some(Instruction {
         op: Operation::Sta,
@@ -167,6 +199,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Ldx,
         mode: Mode::Absolute,
     });
+    table[0xB0] = Some(Instruction {
+        op: Operation::Branch(Flag::Carry, true),
+        mode: Mode::Relative,
+    });
     table[0xB1] = Some(Instruction {
         op: Operation::Lda,
         mode: Mode::IndirectY,
@@ -203,9 +239,17 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Ldx,
         mode: Mode::AbsoluteY,
     });
+    table[0xD0] = Some(Instruction {
+        op: Branch(Flag::Zero, false),
+        mode: Mode::Relative,
+    });
     table[0xD8] = Some(Instruction {
         op: Operation::Cld,
         mode: Mode::Implied,
+    });
+    table[0xF0] = Some(Instruction {
+        op: Operation::Branch(Flag::Zero, true),
+        mode: Mode::Relative,
     });
     table[0xF8] = Some(Instruction {
         op: Operation::Sed,
