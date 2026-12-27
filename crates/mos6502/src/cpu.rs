@@ -97,19 +97,8 @@ impl Cpu {
             step: Step::Execute { ir, t: 1, latch: 0 },
             ..self
         };
-        match ir.mode {
-            Mode::Immediate
-            | Mode::Implied
-            | Mode::ZeroPage
-            | Mode::ZeroPageX
-            | Mode::ZeroPageY
-            | Mode::Absolute
-            | Mode::AbsoluteX
-            | Mode::AbsoluteY
-            | Mode::IndirectX
-            | Mode::Relative
-            | Mode::IndirectY => (next, BusCycle::read(next.pc)),
-        }
+
+        (next, BusCycle::read(next.pc))
     }
 
     fn execute(self, ir: Instruction, t: u8, latch: u16, data: u8) -> (Self, BusCycle) {
