@@ -21,6 +21,7 @@ pub struct Cpu {
     a: u8,
     x: u8,
     y: u8,
+    s: u8,
     p: Status,
     pc: u16,
     step: Step,
@@ -32,7 +33,8 @@ impl Cpu {
             a: 0,
             x: 0,
             y: 0,
-            p: Status::default(),
+            s: 0xFD,
+            p: Status::default().with_interrupt_disable(true),
             pc: 0,
             step: Step::ResetLo,
         }
@@ -70,6 +72,10 @@ impl Cpu {
 
     pub const fn interrupt_disable(&self) -> bool {
         self.p.interrupt_disable()
+    }
+
+    pub const fn sp(&self) -> u8 {
+        self.s
     }
 
     fn fetch_opcode(self) -> (Self, BusCycle) {
@@ -308,6 +314,12 @@ impl Cpu {
                 p: self.p.with_interrupt_disable(false),
                 ..self
             },
+            Operation::Txs => Self { s: self.x, ..self },
+            Operation::Tsx => Self {
+                x: self.s,
+                p: self.p.with_nz(self.s),
+                ..self
+            },
             Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
         }
     }
@@ -327,6 +339,8 @@ impl Cpu {
             | Operation::Cli
             | Operation::Sed
             | Operation::Sei
+            | Operation::Tsx
+            | Operation::Txs
             | Operation::Adc => BusCycle::read(addr),
         }
     }
