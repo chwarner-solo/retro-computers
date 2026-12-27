@@ -357,7 +357,6 @@ fn indexed_indirect_x() {
 }
 
 #[test]
-#[ignore = "not built yet"]
 fn indirect_indexed_y() {
     for case in [
         Case {

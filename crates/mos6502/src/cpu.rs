@@ -3,7 +3,6 @@ mod status;
 use chip::Processor;
 use status::Status;
 
-use crate::decode::Mode::AbsoluteY;
 use crate::decode::{Instruction, Mode, OPCODES, Operation};
 use crate::pins::{BusCycle, Input};
 
@@ -83,7 +82,8 @@ impl Cpu {
             | Mode::Absolute
             | Mode::AbsoluteX
             | Mode::AbsoluteY
-            | Mode::IndirectX => (next, BusCycle::read(next.pc)),
+            | Mode::IndirectX
+            | Mode::IndirectY => (next, BusCycle::read(next.pc)),
         }
     }
 
@@ -106,7 +106,7 @@ impl Cpu {
                     cycle,
                 )
             }
-            (Mode::ZeroPageX | Mode::ZeroPageY | Mode::IndirectX, 1) => (
+            (Mode::ZeroPageX | Mode::ZeroPageY | Mode::IndirectX | Mode::IndirectY, 1) => (
                 Self {
                     pc: self.pc.wrapping_add(1),
                     step: Step::Execute {
@@ -130,21 +130,29 @@ impl Cpu {
                 };
                 (next, BusCycle::read(next.pc))
             }
-            (Mode::Absolute, 2) => (
+            (Mode::Absolute, 2) => {
+                let addr = u16::from_le_bytes([latch as u8, data]);
+                let step = Step::Execute {
+                    ir,
+                    t: 3,
+                    latch: addr,
+                };
+                (
+                    Self {
+                        pc: self.pc.wrapping_add(1),
+                        step,
+                        ..self
+                    },
+                    self.access(ir.op, addr),
+                )
+            }
+            (Mode::AbsoluteX | Mode::AbsoluteY, 3) | (Mode::IndirectY, 4) => (
                 Self {
-                    pc: self.pc.wrapping_add(1),
                     step: Step::Execute {
                         ir,
-                        t: 3,
-                        latch: latch,
+                        t: t + 1,
+                        latch,
                     },
-                    ..self
-                },
-                self.access(ir.op, u16::from_le_bytes([latch as u8, data])),
-            ),
-            (Mode::AbsoluteX | AbsoluteY, 3) => (
-                Self {
-                    step: Step::Execute { ir, t: 4, latch },
                     ..self
                 },
                 self.access(ir.op, latch),
@@ -161,28 +169,11 @@ impl Cpu {
             }
             (Mode::AbsoluteX | Mode::AbsoluteY, 2) => {
                 let base = u16::from_le_bytes([latch as u8, data]);
-                let addr = base.wrapping_add(u16::from(self.index(ir.mode)));
-                let partial = (base & 0xFF00) | (addr & 0x00FF);
-                let next = Self {
+                Self {
                     pc: self.pc.wrapping_add(1),
                     ..self
-                };
-
-                if partial == addr && !ir.op.is_store() {
-                    let step = Step::Execute {
-                        ir,
-                        t: 4,
-                        latch: addr,
-                    };
-                    (Self { step, ..next }, next.access(ir.op, addr))
-                } else {
-                    let step = Step::Execute {
-                        ir,
-                        t: 3,
-                        latch: addr,
-                    };
-                    (Self { step, ..next }, BusCycle::read(partial))
                 }
+                .indexed(ir, base, 3)
             }
             (Mode::IndirectX, 2) => {
                 let ptr = (latch as u8).wrapping_add(self.x);
@@ -192,6 +183,23 @@ impl Cpu {
                     latch: u16::from(ptr),
                 };
                 (Self { step, ..self }, BusCycle::read(u16::from(ptr)))
+            }
+            (Mode::IndirectY, 2) => {
+                let [operand, _] = latch.to_le_bytes();
+                let step = Step::Execute {
+                    ir,
+                    t: 3,
+                    latch: u16::from_le_bytes([operand, data]),
+                };
+                (
+                    Self { step, ..self },
+                    BusCycle::read(u16::from(operand.wrapping_add(1))),
+                )
+            }
+            (Mode::IndirectY, 3) => {
+                let [_, lo] = latch.to_le_bytes();
+                let base = u16::from_le_bytes([lo, data]);
+                self.indexed(ir, base, 4)
             }
             (Mode::IndirectX, 3) => {
                 let [ptr, _] = latch.to_le_bytes();
@@ -219,7 +227,7 @@ impl Cpu {
             | (Mode::ZeroPageX | Mode::ZeroPageY, 3)
             | (Mode::Absolute, 3)
             | (Mode::AbsoluteX | Mode::AbsoluteY, 4)
-            | (Mode::IndirectX, 5) => self.apply(ir.op, data).fetch_opcode(),
+            | (Mode::IndirectX | Mode::IndirectY, 5) => self.apply(ir.op, data).fetch_opcode(),
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
     }
@@ -256,9 +264,26 @@ impl Cpu {
 
     const fn index(self, mode: Mode) -> u8 {
         match mode {
-            Mode::ZeroPageY | Mode::AbsoluteY => self.y,
+            Mode::ZeroPageY | Mode::AbsoluteY | Mode::IndirectX | Mode::IndirectY => self.y,
             _ => self.x,
         }
+    }
+
+    fn indexed(self, ir: Instruction, base: u16, fix: u8) -> (Self, BusCycle) {
+        let addr = base.wrapping_add(u16::from(self.index(ir.mode)));
+        let partial = (base & 0xFF00) | (addr & 0x00FF);
+        let (t, cycle) = if partial == addr && !ir.op.is_store() {
+            (fix + 1, self.access(ir.op, addr))
+        } else {
+            (fix, BusCycle::read(partial))
+        };
+        (
+            Self {
+                step: Step::Execute { ir, t, latch: addr },
+                ..self
+            },
+            cycle,
+        )
     }
 }
 

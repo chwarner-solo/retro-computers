@@ -162,6 +162,7 @@ fn lda_absolute_y_takes_an_extra_cycle_across_a_page() {
     assert_eq!(out, BusCycle::fetch(0x8005));
     assert_eq!(cpu.a(), 0x42);
 }
+
 #[test]
 fn lda_indexed_indirect_follows_a_pointer_in_zero_page() {
     let (cpu, out) = with_x_5().tick(Input::data(0xA1)); // LDA ($20,X)
@@ -178,6 +179,42 @@ fn lda_indexed_indirect_follows_a_pointer_in_zero_page() {
 
     let (cpu, out) = cpu.tick(Input::data(0x12));
     assert_eq!(out, BusCycle::read(0x1234)); // the value
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8004));
+    assert_eq!(cpu.a(), 0x42);
+}
+
+#[test]
+fn lda_indirect_indexed_adds_y_to_the_pointer() {
+    let (cpu, out) = with_y_5().tick(Input::data(0xB1)); // LDA ($30),Y
+    assert_eq!(out, BusCycle::read(0x8003));
+
+    let (cpu, out) = cpu.tick(Input::data(0x30));
+    assert_eq!(out, BusCycle::read(0x0030)); // pointer low
+
+    let (cpu, out) = cpu.tick(Input::data(0x34));
+    assert_eq!(out, BusCycle::read(0x0031)); // pointer high
+
+    let (cpu, out) = cpu.tick(Input::data(0x12));
+    assert_eq!(out, BusCycle::read(0x1239)); // $1234 + Y
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8004));
+    assert_eq!(cpu.a(), 0x42);
+}
+
+#[test]
+fn lda_indirect_indexed_takes_an_extra_cycle_across_a_page() {
+    let (cpu, _) = with_y_5().tick(Input::data(0xB1)); // LDA ($40),Y
+    let (cpu, _) = cpu.tick(Input::data(0x40));
+    let (cpu, _) = cpu.tick(Input::data(0xFF)); // pointer low
+
+    let (cpu, out) = cpu.tick(Input::data(0x12)); // pointer high
+    assert_eq!(out, BusCycle::read(0x1204)); // carry not applied yet
+
+    let (cpu, out) = cpu.tick(Input::data(0x99)); // wrong value, ignored
+    assert_eq!(out, BusCycle::read(0x1304));
 
     let (cpu, out) = cpu.tick(Input::data(0x42));
     assert_eq!(out, BusCycle::fetch(0x8004));

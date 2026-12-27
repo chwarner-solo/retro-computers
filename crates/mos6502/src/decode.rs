@@ -24,6 +24,7 @@ pub(crate) enum Mode {
     AbsoluteX,
     AbsoluteY,
     IndirectX,
+    IndirectY,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +62,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x8E] = Some(Instruction {
         op: Operation::Stx,
         mode: Mode::Absolute,
+    });
+    table[0x91] = Some(Instruction {
+        op: Operation::Sta,
+        mode: Mode::IndirectY,
     });
     table[0x94] = Some(Instruction {
         op: Operation::Sty,
@@ -121,6 +126,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xAE] = Some(Instruction {
         op: Operation::Ldx,
         mode: Mode::Absolute,
+    });
+    table[0xB1] = Some(Instruction {
+        op: Operation::Lda,
+        mode: Mode::IndirectY,
     });
     table[0xB4] = Some(Instruction {
         op: Operation::Ldy,
