@@ -55,6 +55,10 @@ impl Cpu {
         self.p.negative()
     }
 
+    pub const fn carry(&self) -> bool {
+        self.p.carry()
+    }
+
     fn fetch_opcode(self) -> (Self, BusCycle) {
         (
             Self {
@@ -76,6 +80,7 @@ impl Cpu {
         };
         match ir.mode {
             Mode::Immediate
+            | Mode::Implied
             | Mode::ZeroPage
             | Mode::ZeroPageX
             | Mode::ZeroPageY
@@ -89,6 +94,7 @@ impl Cpu {
 
     fn execute(self, ir: Instruction, t: u8, latch: u16, data: u8) -> (Self, BusCycle) {
         match (ir.mode, t) {
+            (Mode::Implied, 1) => self.apply(ir.op, data).fetch_opcode(),
             (Mode::Immediate, 1) => {
                 let pc = self.pc.wrapping_add(1);
                 Self { pc, ..self }.apply(ir.op, data).fetch_opcode()
@@ -253,6 +259,14 @@ impl Cpu {
                 p: self.p.with_nz(value),
                 ..self
             },
+            Operation::Clc => Self {
+                p: self.p.with_carry(false),
+                ..self
+            },
+            Operation::Sec => Self {
+                p: self.p.with_carry(true),
+                ..self
+            },
             Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
         }
     }
@@ -262,9 +276,12 @@ impl Cpu {
             Operation::Sta => BusCycle::write(addr, self.a),
             Operation::Stx => BusCycle::write(addr, self.x),
             Operation::Sty => BusCycle::write(addr, self.y),
-            Operation::Lda | Operation::Ldx | Operation::Ldy | Operation::Jmp => {
-                BusCycle::read(addr)
-            }
+            Operation::Lda
+            | Operation::Ldx
+            | Operation::Ldy
+            | Operation::Jmp
+            | Operation::Clc
+            | Operation::Sec => BusCycle::read(addr),
         }
     }
 

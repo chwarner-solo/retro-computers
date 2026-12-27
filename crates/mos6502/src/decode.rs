@@ -7,6 +7,8 @@ pub(crate) enum Operation {
     Stx,
     Sty,
     Jmp,
+    Clc,
+    Sec,
 }
 
 impl Operation {
@@ -18,6 +20,7 @@ impl Operation {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {
     Immediate,
+    Implied,
     ZeroPage,
     ZeroPageX,
     ZeroPageY,
@@ -37,6 +40,14 @@ pub(crate) struct Instruction {
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
 
+    table[0x18] = Some(Instruction {
+        op: Operation::Clc,
+        mode: Mode::Implied,
+    });
+    table[0x38] = Some(Instruction {
+        op: Operation::Sec,
+        mode: Mode::Implied,
+    });
     table[0x4C] = Some(Instruction {
         op: Operation::Jmp,
         mode: Mode::Absolute,
