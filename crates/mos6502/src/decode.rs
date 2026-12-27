@@ -1,16 +1,15 @@
-use crate::decode::{
-    Mode::Immediate,
-    Operation::{Branch, Cmp, Cpx, Cpy},
-};
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Reg {
+    A,
+    X,
+    Y,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Operation {
-    Lda,
-    Ldx,
-    Ldy,
-    Sta,
-    Stx,
-    Sty,
+    Load(Reg),
+    Store(Reg),
+    Compare(Reg),
     Jmp,
     Clc,
     Sec,
@@ -26,14 +25,11 @@ pub(crate) enum Operation {
     Iny,
     Dex,
     Inx,
-    Cmp,
-    Cpx,
-    Cpy,
 }
 
 impl Operation {
     pub(crate) const fn is_store(self) -> bool {
-        matches!(self, Self::Sta | Self::Stx | Self::Sty)
+        matches!(self, Self::Store(_))
     }
 }
 
@@ -110,19 +106,19 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Implied,
     });
     table[0x81] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::IndirectX,
     });
     table[0x84] = Some(Instruction {
-        op: Operation::Sty,
+        op: Operation::Store(Reg::Y),
         mode: Mode::ZeroPage,
     });
     table[0x85] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::ZeroPage,
     });
     table[0x86] = Some(Instruction {
-        op: Operation::Stx,
+        op: Operation::Store(Reg::X),
         mode: Mode::ZeroPage,
     });
     table[0x88] = Some(Instruction {
@@ -130,15 +126,15 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Implied,
     });
     table[0x8C] = Some(Instruction {
-        op: Operation::Sty,
+        op: Operation::Store(Reg::Y),
         mode: Mode::Absolute,
     });
     table[0x8D] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::Absolute,
     });
     table[0x8E] = Some(Instruction {
-        op: Operation::Stx,
+        op: Operation::Store(Reg::X),
         mode: Mode::Absolute,
     });
     table[0x90] = Some(Instruction {
@@ -146,19 +142,19 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Relative,
     });
     table[0x91] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::IndirectY,
     });
     table[0x94] = Some(Instruction {
-        op: Operation::Sty,
+        op: Operation::Store(Reg::Y),
         mode: Mode::ZeroPageX,
     });
     table[0x95] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::ZeroPageX,
     });
     table[0x96] = Some(Instruction {
-        op: Operation::Stx,
+        op: Operation::Store(Reg::X),
         mode: Mode::ZeroPageY,
     });
     table[0x9A] = Some(Instruction {
@@ -166,51 +162,51 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Implied,
     });
     table[0x9D] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::AbsoluteX,
     });
     table[0x99] = Some(Instruction {
-        op: Operation::Sta,
+        op: Operation::Store(Reg::A),
         mode: Mode::AbsoluteY,
     });
     table[0xA0] = Some(Instruction {
-        op: Operation::Ldy,
+        op: Operation::Load(Reg::Y),
         mode: Mode::Immediate,
     });
     table[0xA1] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::IndirectX,
     });
     table[0xA2] = Some(Instruction {
-        op: Operation::Ldx,
+        op: Operation::Load(Reg::X),
         mode: Mode::Immediate,
     });
     table[0xA4] = Some(Instruction {
-        op: Operation::Ldy,
+        op: Operation::Load(Reg::Y),
         mode: Mode::ZeroPage,
     });
     table[0xA5] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::ZeroPage,
     });
     table[0xA6] = Some(Instruction {
-        op: Operation::Ldx,
+        op: Operation::Load(Reg::X),
         mode: Mode::ZeroPage,
     });
     table[0xA9] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::Immediate,
     });
     table[0xAC] = Some(Instruction {
-        op: Operation::Ldy,
+        op: Operation::Load(Reg::Y),
         mode: Mode::Absolute,
     });
     table[0xAD] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::Absolute,
     });
     table[0xAE] = Some(Instruction {
-        op: Operation::Ldx,
+        op: Operation::Load(Reg::X),
         mode: Mode::Absolute,
     });
     table[0xB0] = Some(Instruction {
@@ -218,23 +214,23 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Relative,
     });
     table[0xB1] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::IndirectY,
     });
     table[0xB4] = Some(Instruction {
-        op: Operation::Ldy,
+        op: Operation::Load(Reg::Y),
         mode: Mode::ZeroPageX,
     });
     table[0xB5] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::ZeroPageX,
     });
     table[0xB6] = Some(Instruction {
-        op: Operation::Ldx,
+        op: Operation::Load(Reg::X),
         mode: Mode::ZeroPageY,
     });
     table[0xB9] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::AbsoluteY,
     });
     table[0xBA] = Some(Instruction {
@@ -242,35 +238,35 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Implied,
     });
     table[0xBC] = Some(Instruction {
-        op: Operation::Ldy,
+        op: Operation::Load(Reg::Y),
         mode: Mode::AbsoluteX,
     });
     table[0xBD] = Some(Instruction {
-        op: Operation::Lda,
+        op: Operation::Load(Reg::A),
         mode: Mode::AbsoluteX,
     });
     table[0xBE] = Some(Instruction {
-        op: Operation::Ldx,
+        op: Operation::Load(Reg::X),
         mode: Mode::AbsoluteY,
     });
     table[0xC0] = Some(Instruction {
-        op: Cpy,
-        mode: Immediate,
+        op: Operation::Compare(Reg::Y),
+        mode: Mode::Immediate,
     });
     table[0xC8] = Some(Instruction {
         op: Operation::Iny,
         mode: Mode::Implied,
     });
     table[0xC9] = Some(Instruction {
-        op: Cmp,
-        mode: Immediate,
+        op: Operation::Compare(Reg::A),
+        mode: Mode::Immediate,
     });
     table[0xCA] = Some(Instruction {
         op: Operation::Dex,
         mode: Mode::Implied,
     });
     table[0xD0] = Some(Instruction {
-        op: Branch(Flag::Zero, false),
+        op: Operation::Branch(Flag::Zero, false),
         mode: Mode::Relative,
     });
     table[0xD8] = Some(Instruction {
@@ -278,8 +274,8 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::Implied,
     });
     table[0xE0] = Some(Instruction {
-        op: Cpx,
-        mode: Immediate,
+        op: Operation::Compare(Reg::X),
+        mode: Mode::Immediate,
     });
     table[0xE8] = Some(Instruction {
         op: Operation::Inx,

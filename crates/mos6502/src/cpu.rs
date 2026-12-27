@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation};
+use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -282,45 +282,11 @@ impl Cpu {
 
     fn apply(self, op: Operation, value: u8) -> Self {
         match op {
-            Operation::Dex => self.apply(Operation::Ldx, self.x.wrapping_sub(1)),
-            Operation::Inx => self.apply(Operation::Ldx, self.x.wrapping_add(1)),
-            Operation::Dey => self.apply(Operation::Ldy, self.y.wrapping_sub(1)),
-            Operation::Iny => self.apply(Operation::Ldy, self.y.wrapping_add(1)),
-            Operation::Lda => Self {
-                a: value,
-                p: self.p.with_nz(value),
-                ..self
-            },
-            Operation::Ldx => Self {
-                x: value,
-                p: self.p.with_nz(value),
-                ..self
-            },
-            Operation::Ldy => Self {
-                y: value,
-                p: self.p.with_nz(value),
-                ..self
-            },
-            Operation::Clc => Self {
-                p: self.p.with_carry(false),
-                ..self
-            },
-            Operation::Sec => Self {
-                p: self.p.with_carry(true),
-                ..self
-            },
-            Operation::Adc => {
-                let sum = alu::add_binary(self.a, value, self.p.carry());
-                Self {
-                    a: sum.value,
-                    p: self
-                        .p
-                        .with_nz(sum.value)
-                        .with_carry(sum.carry)
-                        .with_overflow(sum.overflow),
-                    ..self
-                }
-            }
+            Operation::Dex => self.load(Reg::X, self.x.wrapping_sub(1)),
+            Operation::Inx => self.load(Reg::X, self.x.wrapping_add(1)),
+            Operation::Dey => self.load(Reg::Y, self.y.wrapping_sub(1)),
+            Operation::Iny => self.load(Reg::Y, self.y.wrapping_add(1)),
+            Operation::Load(reg) => self.load(reg, value),
             Operation::Sed => Self {
                 p: self.p.with_decimal(true),
                 ..self
@@ -343,43 +309,35 @@ impl Cpu {
                 p: self.p.with_nz(self.s),
                 ..self
             },
-            Operation::Cmp => self.compare(self.a, value),
-            Operation::Cpx => self.compare(self.x, value),
-            Operation::Cpy => self.compare(self.y, value),
-            Operation::Sta
-            | Operation::Stx
-            | Operation::Sty
-            | Operation::Jmp
-            | Operation::Branch(..) => self,
+            Operation::Clc => Self {
+                p: self.p.with_carry(false),
+                ..self
+            },
+            Operation::Sec => Self {
+                p: self.p.with_carry(true),
+                ..self
+            },
+            Operation::Adc => {
+                let sum = alu::add_binary(self.a, value, self.p.carry());
+                Self {
+                    a: sum.value,
+                    p: self
+                        .p
+                        .with_nz(sum.value)
+                        .with_carry(sum.carry)
+                        .with_overflow(sum.overflow),
+                    ..self
+                }
+            }
+            Operation::Compare(reg) => self.compare(self.reg(reg), value),
+            Operation::Store(_) | Operation::Jmp | Operation::Branch(..) => self,
         }
     }
 
     fn access(self, op: Operation, addr: u16) -> BusCycle {
         match op {
-            Operation::Sta => BusCycle::write(addr, self.a),
-            Operation::Stx => BusCycle::write(addr, self.x),
-            Operation::Sty => BusCycle::write(addr, self.y),
-            Operation::Lda
-            | Operation::Ldx
-            | Operation::Ldy
-            | Operation::Jmp
-            | Operation::Clc
-            | Operation::Sec
-            | Operation::Cld
-            | Operation::Cli
-            | Operation::Sed
-            | Operation::Sei
-            | Operation::Tsx
-            | Operation::Txs
-            | Operation::Adc
-            | Operation::Dex
-            | Operation::Dey
-            | Operation::Inx
-            | Operation::Iny
-            | Operation::Branch(..)
-            | Operation::Cmp
-            | Operation::Cpx
-            | Operation::Cpy => BusCycle::read(addr),
+            Operation::Store(reg) => BusCycle::write(addr, self.reg(reg)),
+            _ => BusCycle::read(addr),
         }
     }
 
@@ -422,6 +380,29 @@ impl Cpu {
             .with_nz(register.wrapping_sub(value))
             .with_carry(register >= value);
         Self { p, ..self }
+    }
+
+    const fn reg(self, reg: Reg) -> u8 {
+        match reg {
+            Reg::A => self.a,
+            Reg::X => self.x,
+            Reg::Y => self.y,
+        }
+    }
+
+    fn with_reg(self, reg: Reg, value: u8) -> Self {
+        match reg {
+            Reg::A => Self { a: value, ..self },
+            Reg::X => Self { x: value, ..self },
+            Reg::Y => Self { y: value, ..self },
+        }
+    }
+
+    fn load(self, reg: Reg, value: u8) -> Self {
+        Self {
+            p: self.p.with_nz(value),
+            ..self.with_reg(reg, value)
+        }
     }
 }
 
