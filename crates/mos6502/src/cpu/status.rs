@@ -1,6 +1,7 @@
 const ZERO: u8 = 0x02;
 const NEGATIVE: u8 = 0x80;
 const CARRY: u8 = 0x01;
+const OVERFLOW: u8 = 0x40;
 
 /// The 6502 process status register (P)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -19,6 +20,10 @@ impl Status {
         self.0 & CARRY != 0
     }
 
+    pub(super) const fn overflow(self) -> bool {
+        self.0 & OVERFLOW != 0
+    }
+
     #[must_use]
     pub(super) const fn with_nz(self, value: u8) -> Self {
         let cleared = self.0 & !(ZERO | NEGATIVE);
@@ -27,8 +32,16 @@ impl Status {
     }
 
     pub(super) const fn with_carry(self, on: bool) -> Self {
-        let cleared = self.0 & !CARRY;
-        Self(if on { cleared | CARRY } else { cleared })
+        self.with_bit(CARRY, on)
+    }
+
+    pub(super) const fn with_overflow(self, on: bool) -> Self {
+        self.with_bit(OVERFLOW, on)
+    }
+
+    const fn with_bit(self, mask: u8, on: bool) -> Self {
+        let cleared = self.0 & !mask;
+        Self(if on { cleared | mask } else { cleared })
     }
 }
 
@@ -54,5 +67,16 @@ mod tests {
         let cleared = set.with_carry(false);
         assert!(!cleared.carry());
         assert!(cleared.negative());
+    }
+
+    #[test]
+    fn with_overflow_changes_only_the_overflow_bit() {
+        let set = Status::default().with_carry(true).with_overflow(true);
+        assert!(set.overflow());
+        assert!(set.carry());
+
+        let cleared = set.with_overflow(false);
+        assert!(!cleared.overflow());
+        assert!(cleared.carry());
     }
 }

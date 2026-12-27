@@ -1,10 +1,11 @@
+mod alu;
 mod status;
-
-use chip::Processor;
-use status::Status;
 
 use crate::decode::{Instruction, Mode, OPCODES, Operation};
 use crate::pins::{BusCycle, Input};
+
+use chip::Processor;
+use status::Status;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
@@ -57,6 +58,10 @@ impl Cpu {
 
     pub const fn carry(&self) -> bool {
         self.p.carry()
+    }
+
+    pub const fn overflow(&self) -> bool {
+        self.p.overflow()
     }
 
     fn fetch_opcode(self) -> (Self, BusCycle) {
@@ -267,6 +272,18 @@ impl Cpu {
                 p: self.p.with_carry(true),
                 ..self
             },
+            Operation::Adc => {
+                let sum = alu::add_binary(self.a, value, self.p.carry());
+                Self {
+                    a: sum.value,
+                    p: self
+                        .p
+                        .with_nz(sum.value)
+                        .with_carry(sum.carry)
+                        .with_overflow(sum.overflow),
+                    ..self
+                }
+            }
             Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
         }
     }
@@ -281,7 +298,8 @@ impl Cpu {
             | Operation::Ldy
             | Operation::Jmp
             | Operation::Clc
-            | Operation::Sec => BusCycle::read(addr),
+            | Operation::Sec
+            | Operation::Adc => BusCycle::read(addr),
         }
     }
 

@@ -9,6 +9,7 @@ pub(crate) enum Operation {
     Jmp,
     Clc,
     Sec,
+    Adc,
 }
 
 impl Operation {
@@ -51,6 +52,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x4C] = Some(Instruction {
         op: Operation::Jmp,
         mode: Mode::Absolute,
+    });
+    table[0x69] = Some(Instruction {
+        op: Operation::Adc,
+        mode: Mode::Immediate,
     });
     table[0x81] = Some(Instruction {
         op: Operation::Sta,
