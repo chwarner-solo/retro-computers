@@ -6,6 +6,7 @@ pub(crate) enum Operation {
     Sta,
     Stx,
     Sty,
+    Jmp,
 }
 
 impl Operation {
@@ -35,6 +36,11 @@ pub(crate) struct Instruction {
 
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
+
+    table[0x4C] = Some(Instruction {
+        op: Operation::Jmp,
+        mode: Mode::Absolute,
+    });
     table[0x81] = Some(Instruction {
         op: Operation::Sta,
         mode: Mode::IndirectX,

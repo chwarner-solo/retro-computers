@@ -118,6 +118,10 @@ impl Cpu {
                 },
                 BusCycle::read(u16::from(data)),
             ),
+            (Mode::Absolute, 2) if ir.op == Operation::Jmp => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
+                Self { pc, ..self }.fetch_opcode()
+            }
             (Mode::Absolute | Mode::AbsoluteX | Mode::AbsoluteY, 1) => {
                 let next = Self {
                     pc: self.pc.wrapping_add(1),
@@ -249,7 +253,7 @@ impl Cpu {
                 p: self.p.with_nz(value),
                 ..self
             },
-            Operation::Sta | Operation::Stx | Operation::Sty => self,
+            Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
         }
     }
 
@@ -258,7 +262,9 @@ impl Cpu {
             Operation::Sta => BusCycle::write(addr, self.a),
             Operation::Stx => BusCycle::write(addr, self.x),
             Operation::Sty => BusCycle::write(addr, self.y),
-            Operation::Lda | Operation::Ldx | Operation::Ldy => BusCycle::read(addr),
+            Operation::Lda | Operation::Ldx | Operation::Ldy | Operation::Jmp => {
+                BusCycle::read(addr)
+            }
         }
     }
 
