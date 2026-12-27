@@ -10,6 +10,10 @@ pub(crate) enum Operation {
     Clc,
     Sec,
     Adc,
+    Cli,
+    Sei,
+    Cld,
+    Sed,
 }
 
 impl Operation {
@@ -53,9 +57,17 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Jmp,
         mode: Mode::Absolute,
     });
+    table[0x58] = Some(Instruction {
+        op: Operation::Cli,
+        mode: Mode::Implied,
+    });
     table[0x69] = Some(Instruction {
         op: Operation::Adc,
         mode: Mode::Immediate,
+    });
+    table[0x78] = Some(Instruction {
+        op: Operation::Sei,
+        mode: Mode::Implied,
     });
     table[0x81] = Some(Instruction {
         op: Operation::Sta,
@@ -180,6 +192,14 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xBE] = Some(Instruction {
         op: Operation::Ldx,
         mode: Mode::AbsoluteY,
+    });
+    table[0xD8] = Some(Instruction {
+        op: Operation::Cld,
+        mode: Mode::Implied,
+    });
+    table[0xF8] = Some(Instruction {
+        op: Operation::Sed,
+        mode: Mode::Implied,
     });
     table
 };

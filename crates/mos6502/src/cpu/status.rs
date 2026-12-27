@@ -2,6 +2,8 @@ const ZERO: u8 = 0x02;
 const NEGATIVE: u8 = 0x80;
 const CARRY: u8 = 0x01;
 const OVERFLOW: u8 = 0x40;
+const INTERRUPT_DISABLE: u8 = 0x04;
+const DECIMAL: u8 = 0x08;
 
 /// The 6502 process status register (P)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -24,6 +26,14 @@ impl Status {
         self.0 & OVERFLOW != 0
     }
 
+    pub(super) const fn decimal(self) -> bool {
+        self.0 & DECIMAL != 0
+    }
+
+    pub(super) const fn interrupt_disable(self) -> bool {
+        self.0 & INTERRUPT_DISABLE != 0
+    }
+
     #[must_use]
     pub(super) const fn with_nz(self, value: u8) -> Self {
         let cleared = self.0 & !(ZERO | NEGATIVE);
@@ -37,6 +47,14 @@ impl Status {
 
     pub(super) const fn with_overflow(self, on: bool) -> Self {
         self.with_bit(OVERFLOW, on)
+    }
+
+    pub(super) const fn with_decimal(self, on: bool) -> Self {
+        self.with_bit(DECIMAL, on)
+    }
+
+    pub(super) const fn with_interrupt_disable(self, on: bool) -> Self {
+        self.with_bit(INTERRUPT_DISABLE, on)
     }
 
     const fn with_bit(self, mask: u8, on: bool) -> Self {

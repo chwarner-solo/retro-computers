@@ -64,6 +64,14 @@ impl Cpu {
         self.p.overflow()
     }
 
+    pub const fn decimal(&self) -> bool {
+        self.p.decimal()
+    }
+
+    pub const fn interrupt_disable(&self) -> bool {
+        self.p.interrupt_disable()
+    }
+
     fn fetch_opcode(self) -> (Self, BusCycle) {
         (
             Self {
@@ -284,6 +292,22 @@ impl Cpu {
                     ..self
                 }
             }
+            Operation::Sed => Self {
+                p: self.p.with_decimal(true),
+                ..self
+            },
+            Operation::Cld => Self {
+                p: self.p.with_decimal(false),
+                ..self
+            },
+            Operation::Sei => Self {
+                p: self.p.with_interrupt_disable(true),
+                ..self
+            },
+            Operation::Cli => Self {
+                p: self.p.with_interrupt_disable(false),
+                ..self
+            },
             Operation::Sta | Operation::Stx | Operation::Sty | Operation::Jmp => self,
         }
     }
@@ -299,6 +323,10 @@ impl Cpu {
             | Operation::Jmp
             | Operation::Clc
             | Operation::Sec
+            | Operation::Cld
+            | Operation::Cli
+            | Operation::Sed
+            | Operation::Sei
             | Operation::Adc => BusCycle::read(addr),
         }
     }
