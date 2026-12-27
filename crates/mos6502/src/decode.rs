@@ -23,6 +23,7 @@ pub(crate) enum Mode {
     Absolute,
     AbsoluteX,
     AbsoluteY,
+    IndirectX,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +34,10 @@ pub(crate) struct Instruction {
 
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
+    table[0x81] = Some(Instruction {
+        op: Operation::Sta,
+        mode: Mode::IndirectX,
+    });
     table[0x84] = Some(Instruction {
         op: Operation::Sty,
         mode: Mode::ZeroPage,
@@ -80,6 +85,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xA0] = Some(Instruction {
         op: Operation::Ldy,
         mode: Mode::Immediate,
+    });
+    table[0xA1] = Some(Instruction {
+        op: Operation::Lda,
+        mode: Mode::IndirectX,
     });
     table[0xA2] = Some(Instruction {
         op: Operation::Ldx,

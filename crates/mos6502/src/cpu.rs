@@ -82,7 +82,8 @@ impl Cpu {
             | Mode::ZeroPageY
             | Mode::Absolute
             | Mode::AbsoluteX
-            | Mode::AbsoluteY => (next, BusCycle::read(next.pc)),
+            | Mode::AbsoluteY
+            | Mode::IndirectX => (next, BusCycle::read(next.pc)),
         }
     }
 
@@ -105,7 +106,7 @@ impl Cpu {
                     cycle,
                 )
             }
-            (Mode::ZeroPageX | Mode::ZeroPageY, 1) => (
+            (Mode::ZeroPageX | Mode::ZeroPageY | Mode::IndirectX, 1) => (
                 Self {
                     pc: self.pc.wrapping_add(1),
                     step: Step::Execute {
@@ -183,10 +184,42 @@ impl Cpu {
                     (Self { step, ..next }, BusCycle::read(partial))
                 }
             }
+            (Mode::IndirectX, 2) => {
+                let ptr = (latch as u8).wrapping_add(self.x);
+                let step = Step::Execute {
+                    ir,
+                    t: 3,
+                    latch: u16::from(ptr),
+                };
+                (Self { step, ..self }, BusCycle::read(u16::from(ptr)))
+            }
+            (Mode::IndirectX, 3) => {
+                let [ptr, _] = latch.to_le_bytes();
+                let step = Step::Execute {
+                    ir,
+                    t: 4,
+                    latch: u16::from_le_bytes([ptr, data]),
+                };
+                (
+                    Self { step, ..self },
+                    BusCycle::read(u16::from(ptr.wrapping_add(1))),
+                )
+            }
+            (Mode::IndirectX, 4) => {
+                let [_, lo] = latch.to_le_bytes();
+                let addr = u16::from_le_bytes([lo, data]);
+                let step = Step::Execute {
+                    ir,
+                    t: 5,
+                    latch: addr,
+                };
+                (Self { step, ..self }, self.access(ir.op, addr))
+            }
             (Mode::ZeroPage, 2)
             | (Mode::ZeroPageX | Mode::ZeroPageY, 3)
             | (Mode::Absolute, 3)
-            | (Mode::AbsoluteX | Mode::AbsoluteY, 4) => self.apply(ir.op, data).fetch_opcode(),
+            | (Mode::AbsoluteX | Mode::AbsoluteY, 4)
+            | (Mode::IndirectX, 5) => self.apply(ir.op, data).fetch_opcode(),
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
     }

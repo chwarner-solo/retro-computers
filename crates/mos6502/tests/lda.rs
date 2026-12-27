@@ -162,3 +162,24 @@ fn lda_absolute_y_takes_an_extra_cycle_across_a_page() {
     assert_eq!(out, BusCycle::fetch(0x8005));
     assert_eq!(cpu.a(), 0x42);
 }
+#[test]
+fn lda_indexed_indirect_follows_a_pointer_in_zero_page() {
+    let (cpu, out) = with_x_5().tick(Input::data(0xA1)); // LDA ($20,X)
+    assert_eq!(out, BusCycle::read(0x8003));
+
+    let (cpu, out) = cpu.tick(Input::data(0x20));
+    assert_eq!(out, BusCycle::read(0x0020)); // thrown away
+
+    let (cpu, out) = cpu.tick(Input::data(0xFF));
+    assert_eq!(out, BusCycle::read(0x0025)); // pointer low
+
+    let (cpu, out) = cpu.tick(Input::data(0x34));
+    assert_eq!(out, BusCycle::read(0x0026)); // pointer high
+
+    let (cpu, out) = cpu.tick(Input::data(0x12));
+    assert_eq!(out, BusCycle::read(0x1234)); // the value
+
+    let (cpu, out) = cpu.tick(Input::data(0x42));
+    assert_eq!(out, BusCycle::fetch(0x8004));
+    assert_eq!(cpu.a(), 0x42);
+}

@@ -337,7 +337,6 @@ fn absolute_y() {
 }
 
 #[test]
-#[ignore = "not built yet"]
 fn indexed_indirect_x() {
     for case in [
         Case {
