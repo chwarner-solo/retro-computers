@@ -354,6 +354,9 @@ impl Cpu {
                 p: self.p.with_nz(self.s),
                 ..self
             },
+            Operation::Cmp => self.compare(self.a, value),
+            Operation::Cpx => self.compare(self.x, value),
+            Operation::Cpy => self.compare(self.y, value),
             Operation::Sta
             | Operation::Stx
             | Operation::Sty
@@ -384,7 +387,10 @@ impl Cpu {
             | Operation::Dey
             | Operation::Inx
             | Operation::Iny
-            | Operation::Branch(..) => BusCycle::read(addr),
+            | Operation::Branch(..)
+            | Operation::Cmp
+            | Operation::Cpx
+            | Operation::Cpy => BusCycle::read(addr),
         }
     }
 
@@ -419,6 +425,14 @@ impl Cpu {
             Flag::Overflow => self.p.overflow(),
             Flag::Negative => self.p.negative(),
         }
+    }
+
+    fn compare(self, register: u8, value: u8) -> Self {
+        let p = self
+            .p
+            .with_nz(register.wrapping_sub(value))
+            .with_carry(register >= value);
+        Self { p, ..self }
     }
 }
 

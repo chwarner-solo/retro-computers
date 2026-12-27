@@ -1,4 +1,7 @@
-use crate::decode::Operation::Branch;
+use crate::decode::{
+    Mode::Immediate,
+    Operation::{Branch, Cmp, Cpx, Cpy},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Operation {
@@ -23,6 +26,9 @@ pub(crate) enum Operation {
     Iny,
     Dex,
     Inx,
+    Cmp,
+    Cpx,
+    Cpy,
 }
 
 impl Operation {
@@ -247,9 +253,17 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Ldx,
         mode: Mode::AbsoluteY,
     });
+    table[0xC0] = Some(Instruction {
+        op: Cpy,
+        mode: Immediate,
+    });
     table[0xC8] = Some(Instruction {
         op: Operation::Iny,
         mode: Mode::Implied,
+    });
+    table[0xC9] = Some(Instruction {
+        op: Cmp,
+        mode: Immediate,
     });
     table[0xCA] = Some(Instruction {
         op: Operation::Dex,
@@ -262,6 +276,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xD8] = Some(Instruction {
         op: Operation::Cld,
         mode: Mode::Implied,
+    });
+    table[0xE0] = Some(Instruction {
+        op: Cpx,
+        mode: Immediate,
     });
     table[0xE8] = Some(Instruction {
         op: Operation::Inx,
