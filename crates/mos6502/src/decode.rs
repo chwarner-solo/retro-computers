@@ -19,6 +19,10 @@ pub(crate) enum Operation {
     Txs,
     Tsx,
     Branch(Flag, bool),
+    Dey,
+    Iny,
+    Dex,
+    Inx,
 }
 
 impl Operation {
@@ -114,6 +118,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x86] = Some(Instruction {
         op: Operation::Stx,
         mode: Mode::ZeroPage,
+    });
+    table[0x88] = Some(Instruction {
+        op: Operation::Dey,
+        mode: Mode::Immediate,
     });
     table[0x8C] = Some(Instruction {
         op: Operation::Sty,
@@ -239,12 +247,24 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Ldx,
         mode: Mode::AbsoluteY,
     });
+    table[0xC8] = Some(Instruction {
+        op: Operation::Iny,
+        mode: Mode::Implied,
+    });
+    table[0xCA] = Some(Instruction {
+        op: Operation::Dex,
+        mode: Mode::Implied,
+    });
     table[0xD0] = Some(Instruction {
         op: Branch(Flag::Zero, false),
         mode: Mode::Relative,
     });
     table[0xD8] = Some(Instruction {
         op: Operation::Cld,
+        mode: Mode::Implied,
+    });
+    table[0xE8] = Some(Instruction {
+        op: Operation::Inx,
         mode: Mode::Implied,
     });
     table[0xF0] = Some(Instruction {

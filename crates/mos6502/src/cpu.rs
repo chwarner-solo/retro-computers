@@ -293,6 +293,10 @@ impl Cpu {
 
     fn apply(self, op: Operation, value: u8) -> Self {
         match op {
+            Operation::Dex => self.apply(Operation::Ldx, self.x.wrapping_sub(1)),
+            Operation::Inx => self.apply(Operation::Ldx, self.x.wrapping_add(1)),
+            Operation::Dey => self.apply(Operation::Ldy, self.y.wrapping_sub(1)),
+            Operation::Iny => self.apply(Operation::Ldy, self.y.wrapping_add(1)),
             Operation::Lda => Self {
                 a: value,
                 p: self.p.with_nz(value),
@@ -376,6 +380,10 @@ impl Cpu {
             | Operation::Tsx
             | Operation::Txs
             | Operation::Adc
+            | Operation::Dex
+            | Operation::Dey
+            | Operation::Inx
+            | Operation::Iny
             | Operation::Branch(..) => BusCycle::read(addr),
         }
     }
