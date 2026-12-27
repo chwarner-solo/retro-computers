@@ -121,7 +121,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0x88] = Some(Instruction {
         op: Operation::Dey,
-        mode: Mode::Immediate,
+        mode: Mode::Implied,
     });
     table[0x8C] = Some(Instruction {
         op: Operation::Sty,
