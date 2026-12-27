@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "board"
+version = "0.1.0"
+dependencies = [
+ "chip",
+ "mos6502",
+]
+
+[[package]]
 name = "chip"
 version = "0.1.0"
 
