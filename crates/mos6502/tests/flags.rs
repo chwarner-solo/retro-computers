@@ -22,3 +22,13 @@ fn flag_instructions_set_and_clear() {
         assert!(!flag(&cpu), "clear {clear:#04x}");
     }
 }
+
+#[test]
+fn clv_clears_overflow() {
+    // LDA #$7F, ADC #$01 (overflows), CLV
+    let cpu = [0xA9, 0x7F, 0x69, 0x01, 0xB8, 0]
+        .iter()
+        .fold(booted(), |cpu, &b| cpu.tick(Input::data(b)).0);
+
+    assert!(!cpu.overflow());
+}

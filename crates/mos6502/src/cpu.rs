@@ -458,8 +458,8 @@ impl Cpu {
                 let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
-            (StackOp::Return, 1) => (at(self, 2), BusCycle::read(self.stack_addr())),
-            (StackOp::Return, 2) => {
+            (StackOp::Return | StackOp::Rti, 1) => (at(self, 2), BusCycle::read(self.stack_addr())),
+            (StackOp::Return | StackOp::Rti, 2) => {
                 let next = Self {
                     s: self.s.wrapping_add(1),
                     ..self
@@ -519,6 +519,30 @@ impl Cpu {
                 (next, BusCycle::read(0xFFFF))
             }
             (StackOp::Break, 6) => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
+                Self { pc, ..self }.fetch_opcode()
+            }
+            (StackOp::Rti, 3) => {
+                let next = Self {
+                    p: Status::pulled(data),
+                    s: self.s.wrapping_add(1),
+                    ..self
+                };
+                (at(next, 4), BusCycle::read(next.stack_addr()))
+            }
+            (StackOp::Rti, 4) => {
+                let next = Self {
+                    s: self.s.wrapping_add(1),
+                    step: Step::Execute {
+                        ir,
+                        t: 5,
+                        latch: u16::from(data),
+                    },
+                    ..self
+                };
+                (next, BusCycle::read(next.stack_addr()))
+            }
+            (StackOp::Rti, 5) => {
                 let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }

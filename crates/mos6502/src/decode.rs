@@ -5,6 +5,7 @@ pub(crate) enum StackOp {
     Call,
     Return,
     Break,
+    Rti,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,6 +106,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x38] = ins(Operation::SetFlag(Flag::Carry, true), Mode::Implied);
     table[0x39] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteY);
     table[0x3D] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteX);
+    table[0x40] = ins(Operation::Stack(StackOp::Rti), Mode::Stack);
     table[0x41] = ins(Operation::Alu(AluOp::Eor), Mode::IndirectX);
     table[0x45] = ins(Operation::Alu(AluOp::Eor), Mode::ZeroPage);
     table[0x48] = ins(Operation::Stack(StackOp::Push(Reg::A)), Mode::Stack);
@@ -171,6 +173,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xB4] = ins(Operation::Load(Reg::Y), Mode::ZeroPageX);
     table[0xB5] = ins(Operation::Load(Reg::A), Mode::ZeroPageX);
     table[0xB6] = ins(Operation::Load(Reg::X), Mode::ZeroPageY);
+    table[0xB8] = ins(Operation::SetFlag(Flag::Overflow, false), Mode::Implied);
     table[0xB9] = ins(Operation::Load(Reg::A), Mode::AbsoluteY);
     table[0xBA] = ins(Operation::Transfer(Reg::S, Reg::X), Mode::Implied);
     table[0xBC] = ins(Operation::Load(Reg::Y), Mode::AbsoluteX);
