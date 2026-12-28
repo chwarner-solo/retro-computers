@@ -2,6 +2,7 @@
 pub(crate) enum StackOp {
     Push(Reg),
     Pull(Reg),
+    Call,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +90,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x18] = ins(Operation::SetFlag(Flag::Carry, false), Mode::Implied);
     table[0x19] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteY);
     table[0x1D] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteX);
+    table[0x20] = ins(Operation::Stack(StackOp::Call), Mode::Stack);
     table[0x21] = ins(Operation::Alu(AluOp::And), Mode::IndirectX);
     table[0x25] = ins(Operation::Alu(AluOp::And), Mode::ZeroPage);
     table[0x28] = ins(Operation::Stack(StackOp::Pull(Reg::P)), Mode::Stack);

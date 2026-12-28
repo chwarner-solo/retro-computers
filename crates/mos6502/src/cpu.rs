@@ -432,6 +432,32 @@ impl Cpu {
             (StackOp::Push(_), 2) => self.fetch_opcode(),
             (StackOp::Pull(Reg::P), 3) => self.with_reg(Reg::P, data).fetch_opcode(),
             (StackOp::Pull(reg), 3) => self.load(reg, data).fetch_opcode(),
+            (StackOp::Call, 1) => {
+                let next = Self {
+                    pc: self.pc.wrapping_add(1),
+                    step: Step::Execute {
+                        ir,
+                        t: 2,
+                        latch: u16::from(data),
+                    },
+                    ..self
+                };
+                (next, BusCycle::read(self.stack_addr()))
+            }
+            (StackOp::Call, 2 | 3) => {
+                let [lo, hi] = self.pc.to_le_bytes();
+                let byte = if t == 2 { hi } else { lo };
+                let next = Self {
+                    s: self.s.wrapping_sub(1),
+                    ..self
+                };
+                (at(next, t + 1), BusCycle::write(self.stack_addr(), byte))
+            }
+            (StackOp::Call, 4) => (at(self, 5), BusCycle::read(self.pc)),
+            (StackOp::Call, 5) => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
+                Self { pc, ..self }.fetch_opcode()
+            }
             _ => unreachable!("stack op has no cycle {t}"),
         }
     }
