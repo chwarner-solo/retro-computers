@@ -14,6 +14,7 @@ pub(crate) enum AluOp {
     And,
     Ora,
     Eor,
+    Bit,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reg {
@@ -96,9 +97,11 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x1D] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteX);
     table[0x20] = ins(Operation::Stack(StackOp::Call), Mode::Stack);
     table[0x21] = ins(Operation::Alu(AluOp::And), Mode::IndirectX);
+    table[0x24] = ins(Operation::Alu(AluOp::Bit), Mode::ZeroPage);
     table[0x25] = ins(Operation::Alu(AluOp::And), Mode::ZeroPage);
     table[0x28] = ins(Operation::Stack(StackOp::Pull(Reg::P)), Mode::Stack);
     table[0x29] = ins(Operation::Alu(AluOp::And), Mode::Immediate);
+    table[0x2C] = ins(Operation::Alu(AluOp::Bit), Mode::Absolute);
     table[0x2D] = ins(Operation::Alu(AluOp::And), Mode::Absolute);
     table[0x30] = ins(Operation::Branch(Flag::Negative, true), Mode::Relative);
     table[0x31] = ins(Operation::Alu(AluOp::And), Mode::IndirectY);

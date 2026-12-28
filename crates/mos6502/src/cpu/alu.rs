@@ -1,4 +1,7 @@
-use crate::{cpu::Status, decode::AluOp};
+use crate::{
+    cpu::Status,
+    decode::{AluOp, Flag},
+};
 
 pub(super) struct Sum {
     pub value: u8,
@@ -16,6 +19,13 @@ pub(super) fn evaluate(op: AluOp, a: u8, m: u8, p: Status) -> (u8, Status) {
         AluOp::And => (a & m, p.with_nz(a & m)),
         AluOp::Ora => (a | m, p.with_nz(a | m)),
         AluOp::Eor => (a ^ m, p.with_nz(a ^ m)),
+        AluOp::Bit => {
+            let p = p
+                .with(Flag::Zero, a & m == 0)
+                .with(Flag::Negative, m & 0x80 != 0)
+                .with(Flag::Overflow, m & 0x40 != 0);
+            (a, p)
+        }
     }
 }
 
