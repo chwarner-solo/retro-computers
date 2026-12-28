@@ -458,6 +458,34 @@ impl Cpu {
                 let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
+            (StackOp::Return, 1) => (at(self, 2), BusCycle::read(self.stack_addr())),
+            (StackOp::Return, 2) => {
+                let next = Self {
+                    s: self.s.wrapping_add(1),
+                    ..self
+                };
+                (at(next, 3), BusCycle::read(next.stack_addr()))
+            }
+            (StackOp::Return, 3) => {
+                let next = Self {
+                    s: self.s.wrapping_add(1),
+                    step: Step::Execute {
+                        ir,
+                        t: 4,
+                        latch: u16::from(data),
+                    },
+                    ..self
+                };
+                (next, BusCycle::read(next.stack_addr()))
+            }
+            (StackOp::Return, 4) => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
+                (at(Self { pc, ..self }, 5), BusCycle::read(pc))
+            }
+            (StackOp::Return, 5) => {
+                let pc = self.pc.wrapping_add(1);
+                Self { pc, ..self }.fetch_opcode()
+            }
             _ => unreachable!("stack op has no cycle {t}"),
         }
     }
