@@ -313,17 +313,9 @@ impl Cpu {
                 p: self.p.with_carry(true),
                 ..self
             },
-            Operation::Adc => {
-                let sum = alu::add_binary(self.a, value, self.p.carry());
-                Self {
-                    a: sum.value,
-                    p: self
-                        .p
-                        .with_nz(sum.value)
-                        .with_carry(sum.carry)
-                        .with_overflow(sum.overflow),
-                    ..self
-                }
+            Operation::Alu(op) => {
+                let (a, p) = alu::evaluate(op, self.a, value, self.p);
+                Self { a, p, ..self }
             }
             Operation::Compare(reg) => self.compare(self.reg(reg), value),
             Operation::Nop | Operation::Store(_) | Operation::Jmp | Operation::Branch(..) => self,

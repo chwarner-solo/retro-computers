@@ -1,7 +1,22 @@
+use crate::{cpu::Status, decode::AluOp};
+
 pub(super) struct Sum {
     pub value: u8,
     pub carry: bool,
     pub overflow: bool,
+}
+
+pub(super) fn evaluate(op: AluOp, a: u8, m: u8, p: Status) -> (u8, Status) {
+    match op {
+        AluOp::Adc => {
+            let sum = add_binary(a, m, p.carry());
+            let p = p.with_carry(sum.carry).with_overflow(sum.overflow);
+            (sum.value, p.with_nz(sum.value))
+        }
+        AluOp::And => (a & m, p.with_nz(a & m)),
+        AluOp::Ora => (a | m, p.with_nz(a | m)),
+        AluOp::Eor => (a ^ m, p.with_nz(a ^ m)),
+    }
 }
 
 pub(super) const fn add_binary(a: u8, m: u8, carry_in: bool) -> Sum {
