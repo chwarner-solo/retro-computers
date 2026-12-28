@@ -26,6 +26,10 @@ pub(super) fn evaluate(op: AluOp, a: u8, m: u8, p: Status) -> (u8, Status) {
                 .with(Flag::Overflow, m & 0x40 != 0);
             (a, p)
         }
+        AluOp::Asl => shifted(m << 1, m & 0x80 != 0, p),
+        AluOp::Rol => shifted(m << 1 | u8::from(p.carry()), m & 0x80 != 0, p),
+        AluOp::Lsr => shifted(m >> 1, m & 0x01 != 0, p),
+        AluOp::Ror => shifted(m >> 1 | u8::from(p.carry()) << 7, m & 0x01 != 0, p),
     }
 }
 
@@ -38,4 +42,8 @@ pub(super) const fn add_binary(a: u8, m: u8, carry_in: bool) -> Sum {
         carry: wide > 0xFF,
         overflow: (a ^ value) & (m ^ value) & 0x80 != 0,
     }
+}
+
+fn shifted(result: u8, carry: bool, p: Status) -> (u8, Status) {
+    (result, p.with_carry(carry).with_nz(result))
 }

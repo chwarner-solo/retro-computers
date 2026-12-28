@@ -2,7 +2,7 @@ mod common;
 use common::booted;
 
 use chip::Processor;
-use mos6502::{Cpu, Input};
+use mos6502::Input;
 
 #[test]
 fn bit_takes_n_and_v_from_memory_and_z_from_the_and() {

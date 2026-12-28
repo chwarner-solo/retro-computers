@@ -15,6 +15,10 @@ pub(crate) enum AluOp {
     Ora,
     Eor,
     Bit,
+    Asl,
+    Lsr,
+    Rol,
+    Ror,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reg {
@@ -35,6 +39,7 @@ pub(crate) enum Operation {
     Branch(Flag, bool),
     Nop,
     Alu(AluOp),
+    Accumulator(AluOp),
     Stack(StackOp),
     SetFlag(Flag, bool),
     Increment(Reg),
@@ -88,6 +93,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x05] = ins(Operation::Alu(AluOp::Ora), Mode::ZeroPage);
     table[0x08] = ins(Operation::Stack(StackOp::Push(Reg::P)), Mode::Stack);
     table[0x09] = ins(Operation::Alu(AluOp::Ora), Mode::Immediate);
+    table[0x0A] = ins(Operation::Accumulator(AluOp::Asl), Mode::Implied);
     table[0x0D] = ins(Operation::Alu(AluOp::Ora), Mode::Absolute);
     table[0x10] = ins(Operation::Branch(Flag::Negative, false), Mode::Relative);
     table[0x11] = ins(Operation::Alu(AluOp::Ora), Mode::IndirectY);
@@ -101,6 +107,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x25] = ins(Operation::Alu(AluOp::And), Mode::ZeroPage);
     table[0x28] = ins(Operation::Stack(StackOp::Pull(Reg::P)), Mode::Stack);
     table[0x29] = ins(Operation::Alu(AluOp::And), Mode::Immediate);
+    table[0x2A] = ins(Operation::Accumulator(AluOp::Rol), Mode::Implied);
     table[0x2C] = ins(Operation::Alu(AluOp::Bit), Mode::Absolute);
     table[0x2D] = ins(Operation::Alu(AluOp::And), Mode::Absolute);
     table[0x30] = ins(Operation::Branch(Flag::Negative, true), Mode::Relative);
@@ -114,6 +121,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x45] = ins(Operation::Alu(AluOp::Eor), Mode::ZeroPage);
     table[0x48] = ins(Operation::Stack(StackOp::Push(Reg::A)), Mode::Stack);
     table[0x49] = ins(Operation::Alu(AluOp::Eor), Mode::Immediate);
+    table[0x4A] = ins(Operation::Accumulator(AluOp::Lsr), Mode::Implied);
     table[0x4C] = ins(Operation::Jmp, Mode::Absolute);
     table[0x4D] = ins(Operation::Alu(AluOp::Eor), Mode::Absolute);
     table[0x50] = ins(Operation::Branch(Flag::Overflow, false), Mode::Relative);
@@ -130,6 +138,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x65] = ins(Operation::Alu(AluOp::Adc), Mode::ZeroPage);
     table[0x68] = ins(Operation::Stack(StackOp::Pull(Reg::A)), Mode::Stack);
     table[0x69] = ins(Operation::Alu(AluOp::Adc), Mode::Immediate);
+    table[0x6A] = ins(Operation::Accumulator(AluOp::Ror), Mode::Implied);
     table[0x6C] = ins(Operation::Jmp, Mode::Indirect);
     table[0x6D] = ins(Operation::Alu(AluOp::Adc), Mode::Absolute);
     table[0x70] = ins(Operation::Branch(Flag::Overflow, true), Mode::Relative);

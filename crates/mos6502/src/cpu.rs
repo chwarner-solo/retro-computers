@@ -326,6 +326,10 @@ impl Cpu {
                 let (a, p) = alu::evaluate(op, self.a, value, self.p);
                 Self { a, p, ..self }
             }
+            Operation::Accumulator(op) => {
+                let (a, p) = alu::evaluate(op, self.a, self.a, self.p);
+                Self { a, p, ..self }
+            }
             Operation::Compare(reg) => self.compare(self.reg(reg), value),
             Operation::Nop
             | Operation::Store(_)
