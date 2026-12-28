@@ -82,449 +82,135 @@ pub(crate) enum Flag {
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
 
-    table[0x01] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::IndirectX,
-    });
-    table[0x05] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::ZeroPage,
-    });
-    table[0x08] = Some(Instruction {
-        op: Operation::Stack(StackOp::Push(Reg::P)),
-        mode: Mode::Stack,
-    });
-    table[0x09] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::Immediate,
-    });
-    table[0x0D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::Absolute,
-    });
-    table[0x10] = Some(Instruction {
-        op: Operation::Branch(Flag::Negative, false),
-        mode: Mode::Relative,
-    });
-    table[0x11] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::IndirectY,
-    });
-    table[0x15] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x18] = Some(Instruction {
-        op: Operation::Clc,
-        mode: Mode::Implied,
-    });
-    table[0x19] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::AbsoluteY,
-    });
-    table[0x1D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Ora),
-        mode: Mode::AbsoluteX,
-    });
-    table[0x21] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::IndirectX,
-    });
-    table[0x25] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::ZeroPage,
-    });
-    table[0x28] = Some(Instruction {
-        op: Operation::Stack(StackOp::Pull(Reg::P)),
-        mode: Mode::Stack,
-    });
-    table[0x29] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::Immediate,
-    });
-    table[0x2D] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::Absolute,
-    });
-    table[0x30] = Some(Instruction {
-        op: Operation::Branch(Flag::Negative, true),
-        mode: Mode::Relative,
-    });
-    table[0x31] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::IndirectY,
-    });
-    table[0x35] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x38] = Some(Instruction {
-        op: Operation::Sec,
-        mode: Mode::Implied,
-    });
-    table[0x39] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::AbsoluteY,
-    });
-    table[0x3D] = Some(Instruction {
-        op: Operation::Alu(AluOp::And),
-        mode: Mode::AbsoluteX,
-    });
-    table[0x41] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::IndirectX,
-    });
-    table[0x45] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::ZeroPage,
-    });
-    table[0x48] = Some(Instruction {
-        op: Operation::Stack(StackOp::Push(Reg::A)),
-        mode: Mode::Stack,
-    });
-    table[0x49] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::Immediate,
-    });
-    table[0x4C] = Some(Instruction {
-        op: Operation::Jmp,
-        mode: Mode::Absolute,
-    });
-    table[0x4D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::Absolute,
-    });
-    table[0x50] = Some(Instruction {
-        op: Operation::Branch(Flag::Overflow, false),
-        mode: Mode::Relative,
-    });
-    table[0x51] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::IndirectY,
-    });
-    table[0x55] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x58] = Some(Instruction {
-        op: Operation::Cli,
-        mode: Mode::Implied,
-    });
-    table[0x59] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::AbsoluteY,
-    });
-    table[0x5D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Eor),
-        mode: Mode::AbsoluteX,
-    });
-    table[0x61] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::IndirectX,
-    });
-    table[0x65] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::ZeroPage,
-    });
-    table[0x68] = Some(Instruction {
-        op: Operation::Stack(StackOp::Pull(Reg::A)),
-        mode: Mode::Stack,
-    });
-    table[0x69] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::Immediate,
-    });
-    table[0x6D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::Absolute,
-    });
-    table[0x70] = Some(Instruction {
-        op: Operation::Branch(Flag::Overflow, true),
-        mode: Mode::Relative,
-    });
-    table[0x71] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::IndirectY,
-    });
-    table[0x75] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x78] = Some(Instruction {
-        op: Operation::Sei,
-        mode: Mode::Implied,
-    });
-    table[0x79] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::AbsoluteY,
-    });
-    table[0x7D] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::AbsoluteX,
-    });
-    table[0x81] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::IndirectX,
-    });
-    table[0x84] = Some(Instruction {
-        op: Operation::Store(Reg::Y),
-        mode: Mode::ZeroPage,
-    });
-    table[0x85] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::ZeroPage,
-    });
-    table[0x86] = Some(Instruction {
-        op: Operation::Store(Reg::X),
-        mode: Mode::ZeroPage,
-    });
-    table[0x88] = Some(Instruction {
-        op: Operation::Dey,
-        mode: Mode::Implied,
-    });
-    table[0x8A] = Some(Instruction {
-        op: Operation::Transfer(Reg::X, Reg::A),
-        mode: Mode::Implied,
-    });
-    table[0x8C] = Some(Instruction {
-        op: Operation::Store(Reg::Y),
-        mode: Mode::Absolute,
-    });
-    table[0x8D] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::Absolute,
-    });
-    table[0x8E] = Some(Instruction {
-        op: Operation::Store(Reg::X),
-        mode: Mode::Absolute,
-    });
-    table[0x90] = Some(Instruction {
-        op: Operation::Branch(Flag::Carry, false),
-        mode: Mode::Relative,
-    });
-    table[0x91] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::IndirectY,
-    });
-    table[0x94] = Some(Instruction {
-        op: Operation::Store(Reg::Y),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x95] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::ZeroPageX,
-    });
-    table[0x96] = Some(Instruction {
-        op: Operation::Store(Reg::X),
-        mode: Mode::ZeroPageY,
-    });
-    table[0x98] = Some(Instruction {
-        op: Operation::Transfer(Reg::Y, Reg::A),
-        mode: Mode::Implied,
-    });
-    table[0x99] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::AbsoluteY,
-    });
-    table[0x9A] = Some(Instruction {
-        op: Operation::Transfer(Reg::X, Reg::S),
-        mode: Mode::Implied,
-    });
-    table[0x9D] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::AbsoluteX,
-    });
-    table[0xA0] = Some(Instruction {
-        op: Operation::Load(Reg::Y),
-        mode: Mode::Immediate,
-    });
-    table[0xA1] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::IndirectX,
-    });
-    table[0xA2] = Some(Instruction {
-        op: Operation::Load(Reg::X),
-        mode: Mode::Immediate,
-    });
-    table[0xA4] = Some(Instruction {
-        op: Operation::Load(Reg::Y),
-        mode: Mode::ZeroPage,
-    });
-    table[0xA5] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::ZeroPage,
-    });
-    table[0xA6] = Some(Instruction {
-        op: Operation::Load(Reg::X),
-        mode: Mode::ZeroPage,
-    });
-    table[0xA8] = Some(Instruction {
-        op: Operation::Transfer(Reg::A, Reg::Y),
-        mode: Mode::Implied,
-    });
-    table[0xA9] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::Immediate,
-    });
-    table[0xAA] = Some(Instruction {
-        op: Operation::Transfer(Reg::A, Reg::X),
-        mode: Mode::Implied,
-    });
-    table[0xAC] = Some(Instruction {
-        op: Operation::Load(Reg::Y),
-        mode: Mode::Absolute,
-    });
-    table[0xAD] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::Absolute,
-    });
-    table[0xAE] = Some(Instruction {
-        op: Operation::Load(Reg::X),
-        mode: Mode::Absolute,
-    });
-    table[0xB0] = Some(Instruction {
-        op: Operation::Branch(Flag::Carry, true),
-        mode: Mode::Relative,
-    });
-    table[0xB1] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::IndirectY,
-    });
-    table[0xB4] = Some(Instruction {
-        op: Operation::Load(Reg::Y),
-        mode: Mode::ZeroPageX,
-    });
-    table[0xB5] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::ZeroPageX,
-    });
-    table[0xB6] = Some(Instruction {
-        op: Operation::Load(Reg::X),
-        mode: Mode::ZeroPageY,
-    });
-    table[0xB9] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::AbsoluteY,
-    });
-    table[0xBA] = Some(Instruction {
-        op: Operation::Transfer(Reg::S, Reg::X),
-        mode: Mode::Implied,
-    });
-    table[0xBC] = Some(Instruction {
-        op: Operation::Load(Reg::Y),
-        mode: Mode::AbsoluteX,
-    });
-    table[0xBD] = Some(Instruction {
-        op: Operation::Load(Reg::A),
-        mode: Mode::AbsoluteX,
-    });
-    table[0xBE] = Some(Instruction {
-        op: Operation::Load(Reg::X),
-        mode: Mode::AbsoluteY,
-    });
-    table[0xC0] = Some(Instruction {
-        op: Operation::Compare(Reg::Y),
-        mode: Mode::Immediate,
-    });
-    table[0xC1] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::IndirectX,
-    });
-    table[0xC4] = Some(Instruction {
-        op: Operation::Compare(Reg::Y),
-        mode: Mode::ZeroPage,
-    });
-    table[0xC5] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::ZeroPage,
-    });
-    table[0xC8] = Some(Instruction {
-        op: Operation::Iny,
-        mode: Mode::Implied,
-    });
-    table[0xC9] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::Immediate,
-    });
-    table[0xCA] = Some(Instruction {
-        op: Operation::Dex,
-        mode: Mode::Implied,
-    });
-    table[0xCC] = Some(Instruction {
-        op: Operation::Compare(Reg::Y),
-        mode: Mode::Absolute,
-    });
-    table[0xCD] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::Absolute,
-    });
-    table[0xD0] = Some(Instruction {
-        op: Operation::Branch(Flag::Zero, false),
-        mode: Mode::Relative,
-    });
-    table[0xD1] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::IndirectY,
-    });
-    table[0xD5] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::ZeroPageX,
-    });
-    table[0xD8] = Some(Instruction {
-        op: Operation::Cld,
-        mode: Mode::Implied,
-    });
-    table[0xD9] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::AbsoluteY,
-    });
-    table[0xDD] = Some(Instruction {
-        op: Operation::Compare(Reg::A),
-        mode: Mode::AbsoluteX,
-    });
-    table[0xE0] = Some(Instruction {
-        op: Operation::Compare(Reg::X),
-        mode: Mode::Immediate,
-    });
-    table[0xE4] = Some(Instruction {
-        op: Operation::Compare(Reg::X),
-        mode: Mode::ZeroPage,
-    });
-    table[0xE8] = Some(Instruction {
-        op: Operation::Inx,
-        mode: Mode::Implied,
-    });
-    table[0xEA] = Some(Instruction {
-        op: Operation::Nop,
-        mode: Mode::Implied,
-    });
-    table[0xEC] = Some(Instruction {
-        op: Operation::Compare(Reg::X),
-        mode: Mode::Absolute,
-    });
-    table[0xF0] = Some(Instruction {
-        op: Operation::Branch(Flag::Zero, true),
-        mode: Mode::Relative,
-    });
-    table[0xF8] = Some(Instruction {
-        op: Operation::Sed,
-        mode: Mode::Implied,
-    });
+    table[0x01] = ins(Operation::Alu(AluOp::Ora), Mode::IndirectX);
+    table[0x05] = ins(Operation::Alu(AluOp::Ora), Mode::ZeroPage);
+    table[0x08] = ins(Operation::Stack(StackOp::Push(Reg::P)), Mode::Stack);
+    table[0x09] = ins(Operation::Alu(AluOp::Ora), Mode::Immediate);
+    table[0x0D] = ins(Operation::Alu(AluOp::Ora), Mode::Absolute);
+    table[0x10] = ins(Operation::Branch(Flag::Negative, false), Mode::Relative);
+    table[0x11] = ins(Operation::Alu(AluOp::Ora), Mode::IndirectY);
+    table[0x15] = ins(Operation::Alu(AluOp::Ora), Mode::ZeroPageX);
+    table[0x18] = ins(Operation::Clc, Mode::Implied);
+    table[0x19] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteY);
+    table[0x1D] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteX);
+    table[0x21] = ins(Operation::Alu(AluOp::And), Mode::IndirectX);
+    table[0x25] = ins(Operation::Alu(AluOp::And), Mode::ZeroPage);
+    table[0x28] = ins(Operation::Stack(StackOp::Pull(Reg::P)), Mode::Stack);
+    table[0x29] = ins(Operation::Alu(AluOp::And), Mode::Immediate);
+    table[0x2D] = ins(Operation::Alu(AluOp::And), Mode::Absolute);
+    table[0x30] = ins(Operation::Branch(Flag::Negative, true), Mode::Relative);
+    table[0x31] = ins(Operation::Alu(AluOp::And), Mode::IndirectY);
+    table[0x35] = ins(Operation::Alu(AluOp::And), Mode::ZeroPageX);
+    table[0x38] = ins(Operation::Sec, Mode::Implied);
+    table[0x39] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteY);
+    table[0x3D] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteX);
+    table[0x41] = ins(Operation::Alu(AluOp::Eor), Mode::IndirectX);
+    table[0x45] = ins(Operation::Alu(AluOp::Eor), Mode::ZeroPage);
+    table[0x48] = ins(Operation::Stack(StackOp::Push(Reg::A)), Mode::Stack);
+    table[0x49] = ins(Operation::Alu(AluOp::Eor), Mode::Immediate);
+    table[0x4C] = ins(Operation::Jmp, Mode::Absolute);
+    table[0x4D] = ins(Operation::Alu(AluOp::Eor), Mode::Absolute);
+    table[0x50] = ins(Operation::Branch(Flag::Overflow, false), Mode::Relative);
+    table[0x51] = ins(Operation::Alu(AluOp::Eor), Mode::IndirectY);
+    table[0x55] = ins(Operation::Alu(AluOp::Eor), Mode::ZeroPageX);
+    table[0x58] = ins(Operation::Cli, Mode::Implied);
+    table[0x59] = ins(Operation::Alu(AluOp::Eor), Mode::AbsoluteY);
+    table[0x5D] = ins(Operation::Alu(AluOp::Eor), Mode::AbsoluteX);
+    table[0x61] = ins(Operation::Alu(AluOp::Adc), Mode::IndirectX);
+    table[0x65] = ins(Operation::Alu(AluOp::Adc), Mode::ZeroPage);
+    table[0x68] = ins(Operation::Stack(StackOp::Pull(Reg::A)), Mode::Stack);
+    table[0x69] = ins(Operation::Alu(AluOp::Adc), Mode::Immediate);
+    table[0x6D] = ins(Operation::Alu(AluOp::Adc), Mode::Absolute);
+    table[0x70] = ins(Operation::Branch(Flag::Overflow, true), Mode::Relative);
+    table[0x71] = ins(Operation::Alu(AluOp::Adc), Mode::IndirectY);
+    table[0x75] = ins(Operation::Alu(AluOp::Adc), Mode::ZeroPageX);
+    table[0x78] = ins(Operation::Sei, Mode::Implied);
+    table[0x79] = ins(Operation::Alu(AluOp::Adc), Mode::AbsoluteY);
+    table[0x7D] = ins(Operation::Alu(AluOp::Adc), Mode::AbsoluteX);
+    table[0x81] = ins(Operation::Store(Reg::A), Mode::IndirectX);
+    table[0x84] = ins(Operation::Store(Reg::Y), Mode::ZeroPage);
+    table[0x85] = ins(Operation::Store(Reg::A), Mode::ZeroPage);
+    table[0x86] = ins(Operation::Store(Reg::X), Mode::ZeroPage);
+    table[0x88] = ins(Operation::Dey, Mode::Implied);
+    table[0x8A] = ins(Operation::Transfer(Reg::X, Reg::A), Mode::Implied);
+    table[0x8C] = ins(Operation::Store(Reg::Y), Mode::Absolute);
+    table[0x8D] = ins(Operation::Store(Reg::A), Mode::Absolute);
+    table[0x8E] = ins(Operation::Store(Reg::X), Mode::Absolute);
+    table[0x90] = ins(Operation::Branch(Flag::Carry, false), Mode::Relative);
+    table[0x91] = ins(Operation::Store(Reg::A), Mode::IndirectY);
+    table[0x94] = ins(Operation::Store(Reg::Y), Mode::ZeroPageX);
+    table[0x95] = ins(Operation::Store(Reg::A), Mode::ZeroPageX);
+    table[0x96] = ins(Operation::Store(Reg::X), Mode::ZeroPageY);
+    table[0x98] = ins(Operation::Transfer(Reg::Y, Reg::A), Mode::Implied);
+    table[0x99] = ins(Operation::Store(Reg::A), Mode::AbsoluteY);
+    table[0x9A] = ins(Operation::Transfer(Reg::X, Reg::S), Mode::Implied);
+    table[0x9D] = ins(Operation::Store(Reg::A), Mode::AbsoluteX);
+    table[0xA0] = ins(Operation::Load(Reg::Y), Mode::Immediate);
+    table[0xA1] = ins(Operation::Load(Reg::A), Mode::IndirectX);
+    table[0xA2] = ins(Operation::Load(Reg::X), Mode::Immediate);
+    table[0xA4] = ins(Operation::Load(Reg::Y), Mode::ZeroPage);
+    table[0xA5] = ins(Operation::Load(Reg::A), Mode::ZeroPage);
+    table[0xA6] = ins(Operation::Load(Reg::X), Mode::ZeroPage);
+    table[0xA8] = ins(Operation::Transfer(Reg::A, Reg::Y), Mode::Implied);
+    table[0xA9] = ins(Operation::Load(Reg::A), Mode::Immediate);
+    table[0xAA] = ins(Operation::Transfer(Reg::A, Reg::X), Mode::Implied);
+    table[0xAC] = ins(Operation::Load(Reg::Y), Mode::Absolute);
+    table[0xAD] = ins(Operation::Load(Reg::A), Mode::Absolute);
+    table[0xAE] = ins(Operation::Load(Reg::X), Mode::Absolute);
+    table[0xB0] = ins(Operation::Branch(Flag::Carry, true), Mode::Relative);
+    table[0xB1] = ins(Operation::Load(Reg::A), Mode::IndirectY);
+    table[0xB4] = ins(Operation::Load(Reg::Y), Mode::ZeroPageX);
+    table[0xB5] = ins(Operation::Load(Reg::A), Mode::ZeroPageX);
+    table[0xB6] = ins(Operation::Load(Reg::X), Mode::ZeroPageY);
+    table[0xB9] = ins(Operation::Load(Reg::A), Mode::AbsoluteY);
+    table[0xBA] = ins(Operation::Transfer(Reg::S, Reg::X), Mode::Implied);
+    table[0xBC] = ins(Operation::Load(Reg::Y), Mode::AbsoluteX);
+    table[0xBD] = ins(Operation::Load(Reg::A), Mode::AbsoluteX);
+    table[0xBE] = ins(Operation::Load(Reg::X), Mode::AbsoluteY);
+    table[0xC0] = ins(Operation::Compare(Reg::Y), Mode::Immediate);
+    table[0xC1] = ins(Operation::Compare(Reg::A), Mode::IndirectX);
+    table[0xC4] = ins(Operation::Compare(Reg::Y), Mode::ZeroPage);
+    table[0xC5] = ins(Operation::Compare(Reg::A), Mode::ZeroPage);
+    table[0xC8] = ins(Operation::Iny, Mode::Implied);
+    table[0xC9] = ins(Operation::Compare(Reg::A), Mode::Immediate);
+    table[0xCA] = ins(Operation::Dex, Mode::Implied);
+    table[0xCC] = ins(Operation::Compare(Reg::Y), Mode::Absolute);
+    table[0xCD] = ins(Operation::Compare(Reg::A), Mode::Absolute);
+    table[0xD0] = ins(Operation::Branch(Flag::Zero, false), Mode::Relative);
+    table[0xD1] = ins(Operation::Compare(Reg::A), Mode::IndirectY);
+    table[0xD5] = ins(Operation::Compare(Reg::A), Mode::ZeroPageX);
+    table[0xD8] = ins(Operation::Cld, Mode::Implied);
+    table[0xD9] = ins(Operation::Compare(Reg::A), Mode::AbsoluteY);
+    table[0xDD] = ins(Operation::Compare(Reg::A), Mode::AbsoluteX);
+    table[0xE0] = ins(Operation::Compare(Reg::X), Mode::Immediate);
+    table[0xE4] = ins(Operation::Compare(Reg::X), Mode::ZeroPage);
+    table[0xE8] = ins(Operation::Inx, Mode::Implied);
+    table[0xEA] = ins(Operation::Nop, Mode::Implied);
+    table[0xEC] = ins(Operation::Compare(Reg::X), Mode::Absolute);
+    table[0xF0] = ins(Operation::Branch(Flag::Zero, true), Mode::Relative);
+    table[0xF8] = ins(Operation::Sed, Mode::Implied);
     table
 };
+
+const fn ins(op: Operation, mode: Mode) -> Option<Instruction> {
+    Some(Instruction { op, mode })
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn alu_group_follows_the_opcode_pattern() {
+    fn accumulator_group_follows_the_opcode_pattern() {
         let ops = [
-            (0x00, AluOp::Ora),
-            (0x20, AluOp::And),
-            (0x40, AluOp::Eor),
-            (0x60, AluOp::Adc),
+            (0x00, Operation::Alu(AluOp::Ora)),
+            (0x20, Operation::Alu(AluOp::And)),
+            (0x40, Operation::Alu(AluOp::Eor)),
+            (0x60, Operation::Alu(AluOp::Adc)),
+            (0xA0, Operation::Load(Reg::A)),
+            (0xC0, Operation::Compare(Reg::A)),
         ];
+        // modes array unchanged
         let modes = [
             (0x01, Mode::IndirectX),
             (0x05, Mode::ZeroPage),
@@ -539,43 +225,9 @@ mod tests {
         for (base, op) in ops {
             for (offset, mode) in modes {
                 let opcode: usize = base + offset;
-                let expected = Instruction {
-                    op: Operation::Alu(op),
-                    mode,
-                };
+                let expected = Instruction { op, mode };
                 assert_eq!(OPCODES[opcode], Some(expected), "opcode {opcode:#04x}");
             }
-        }
-    }
-}
-
-#[test]
-fn accumulator_group_follows_the_opcode_pattern() {
-    let ops = [
-        (0x00, Operation::Alu(AluOp::Ora)),
-        (0x20, Operation::Alu(AluOp::And)),
-        (0x40, Operation::Alu(AluOp::Eor)),
-        (0x60, Operation::Alu(AluOp::Adc)),
-        (0xA0, Operation::Load(Reg::A)),
-        (0xC0, Operation::Compare(Reg::A)),
-    ];
-    // modes array unchanged
-    let modes = [
-        (0x01, Mode::IndirectX),
-        (0x05, Mode::ZeroPage),
-        (0x09, Mode::Immediate),
-        (0x0D, Mode::Absolute),
-        (0x11, Mode::IndirectY),
-        (0x15, Mode::ZeroPageX),
-        (0x19, Mode::AbsoluteY),
-        (0x1D, Mode::AbsoluteX),
-    ];
-
-    for (base, op) in ops {
-        for (offset, mode) in modes {
-            let opcode: usize = base + offset;
-            let expected = Instruction { op, mode };
-            assert_eq!(OPCODES[opcode], Some(expected), "opcode {opcode:#04x}");
         }
     }
 }
