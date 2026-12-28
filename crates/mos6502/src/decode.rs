@@ -52,6 +52,7 @@ pub(crate) enum Mode {
     Absolute,
     AbsoluteX,
     AbsoluteY,
+    Indirect,
     IndirectX,
     IndirectY,
     Relative,
@@ -118,6 +119,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x65] = ins(Operation::Alu(AluOp::Adc), Mode::ZeroPage);
     table[0x68] = ins(Operation::Stack(StackOp::Pull(Reg::A)), Mode::Stack);
     table[0x69] = ins(Operation::Alu(AluOp::Adc), Mode::Immediate);
+    table[0x6C] = ins(Operation::Jmp, Mode::Indirect);
     table[0x6D] = ins(Operation::Alu(AluOp::Adc), Mode::Absolute);
     table[0x70] = ins(Operation::Branch(Flag::Overflow, true), Mode::Relative);
     table[0x71] = ins(Operation::Alu(AluOp::Adc), Mode::IndirectY);

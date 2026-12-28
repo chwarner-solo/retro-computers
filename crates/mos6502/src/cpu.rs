@@ -145,7 +145,7 @@ impl Cpu {
                 let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
-            (Mode::Absolute | Mode::AbsoluteX | Mode::AbsoluteY, 1) => {
+            (Mode::Absolute | Mode::AbsoluteX | Mode::AbsoluteY | Mode::Indirect, 1) => {
                 let next = Self {
                     pc: self.pc.wrapping_add(1),
                     step: Step::Execute {
@@ -210,6 +210,29 @@ impl Cpu {
                     latch: u16::from(ptr),
                 };
                 (Self { step, ..self }, BusCycle::read(u16::from(ptr)))
+            }
+            (Mode::Indirect, 2) => {
+                let pointer = u16::from_le_bytes([latch as u8, data]);
+                let step = Step::Execute {
+                    ir,
+                    t: 3,
+                    latch: pointer,
+                };
+                (Self { step, ..self }, BusCycle::read(pointer))
+            }
+            (Mode::Indirect, 3) => {
+                let [lo, hi] = latch.to_le_bytes();
+                let high_addr = u16::from_le_bytes([lo.wrapping_add(1), hi]);
+                let step = Step::Execute {
+                    ir,
+                    t: 4,
+                    latch: u16::from(data),
+                };
+                (Self { step, ..self }, BusCycle::read(high_addr))
+            }
+            (Mode::Indirect, 4) => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
+                Self { pc, ..self }.fetch_opcode()
             }
             (Mode::IndirectY, 2) => {
                 let [operand, _] = latch.to_le_bytes();
