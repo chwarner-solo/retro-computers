@@ -57,6 +57,14 @@ impl Status {
         self.with_bit(INTERRUPT_DISABLE, on)
     }
 
+    pub(super) const fn pushed(self) -> u8 {
+        self.0 | 0x30
+    }
+
+    pub(super) const fn pulled(value: u8) -> Self {
+        Self(value & !0x30)
+    }
+
     const fn with_bit(self, mask: u8, on: bool) -> Self {
         let cleared = self.0 & !mask;
         Self(if on { cleared | mask } else { cleared })

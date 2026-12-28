@@ -388,6 +388,7 @@ impl Cpu {
             Reg::X => self.x,
             Reg::Y => self.y,
             Reg::S => self.s,
+            Reg::P => self.p.pushed(),
         }
     }
 
@@ -397,6 +398,10 @@ impl Cpu {
             Reg::X => Self { x: value, ..self },
             Reg::Y => Self { y: value, ..self },
             Reg::S => Self { s: value, ..self },
+            Reg::P => Self {
+                p: Status::pulled(value),
+                ..self
+            },
         }
     }
 
@@ -433,6 +438,7 @@ impl Cpu {
                 (at(next, 3), BusCycle::read(next.stack_addr()))
             }
             (StackOp::Push(_), 2) => self.fetch_opcode(),
+            (StackOp::Pull(Reg::P), 3) => self.with_reg(Reg::P, data).fetch_opcode(),
             (StackOp::Pull(reg), 3) => self.load(reg, data).fetch_opcode(),
             _ => unreachable!("stack op has no cycle {t}"),
         }

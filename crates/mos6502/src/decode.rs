@@ -17,6 +17,7 @@ pub(crate) enum Reg {
     X,
     Y,
     S,
+    P,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +90,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Alu(AluOp::Ora),
         mode: Mode::ZeroPage,
     });
+    table[0x08] = Some(Instruction {
+        op: Operation::Stack(StackOp::Push(Reg::P)),
+        mode: Mode::Stack,
+    });
     table[0x09] = Some(Instruction {
         op: Operation::Alu(AluOp::Ora),
         mode: Mode::Immediate,
@@ -128,6 +133,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x25] = Some(Instruction {
         op: Operation::Alu(AluOp::And),
         mode: Mode::ZeroPage,
+    });
+    table[0x28] = Some(Instruction {
+        op: Operation::Stack(StackOp::Pull(Reg::P)),
+        mode: Mode::Stack,
     });
     table[0x29] = Some(Instruction {
         op: Operation::Alu(AluOp::And),
