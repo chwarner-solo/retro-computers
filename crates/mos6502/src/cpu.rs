@@ -321,7 +321,7 @@ impl Cpu {
 
     const fn index(self, mode: Mode) -> u8 {
         match mode {
-            Mode::ZeroPageY | Mode::AbsoluteY | Mode::IndirectX | Mode::IndirectY => self.y,
+            Mode::ZeroPageY | Mode::AbsoluteY | Mode::IndirectY => self.y,
             _ => self.x,
         }
     }
