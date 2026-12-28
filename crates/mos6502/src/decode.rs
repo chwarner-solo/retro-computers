@@ -417,6 +417,18 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Compare(Reg::Y),
         mode: Mode::Immediate,
     });
+    table[0xC1] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::IndirectX,
+    });
+    table[0xC4] = Some(Instruction {
+        op: Operation::Compare(Reg::Y),
+        mode: Mode::ZeroPage,
+    });
+    table[0xC5] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::ZeroPage,
+    });
     table[0xC8] = Some(Instruction {
         op: Operation::Iny,
         mode: Mode::Implied,
@@ -429,17 +441,45 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Dex,
         mode: Mode::Implied,
     });
+    table[0xCC] = Some(Instruction {
+        op: Operation::Compare(Reg::Y),
+        mode: Mode::Absolute,
+    });
+    table[0xCD] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::Absolute,
+    });
     table[0xD0] = Some(Instruction {
         op: Operation::Branch(Flag::Zero, false),
         mode: Mode::Relative,
+    });
+    table[0xD1] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::IndirectY,
+    });
+    table[0xD5] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::ZeroPageX,
     });
     table[0xD8] = Some(Instruction {
         op: Operation::Cld,
         mode: Mode::Implied,
     });
+    table[0xD9] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::AbsoluteY,
+    });
+    table[0xDD] = Some(Instruction {
+        op: Operation::Compare(Reg::A),
+        mode: Mode::AbsoluteX,
+    });
     table[0xE0] = Some(Instruction {
         op: Operation::Compare(Reg::X),
         mode: Mode::Immediate,
+    });
+    table[0xE4] = Some(Instruction {
+        op: Operation::Compare(Reg::X),
+        mode: Mode::ZeroPage,
     });
     table[0xE8] = Some(Instruction {
         op: Operation::Inx,
@@ -448,6 +488,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xEA] = Some(Instruction {
         op: Operation::Nop,
         mode: Mode::Implied,
+    });
+    table[0xEC] = Some(Instruction {
+        op: Operation::Compare(Reg::X),
+        mode: Mode::Absolute,
     });
     table[0xF0] = Some(Instruction {
         op: Operation::Branch(Flag::Zero, true),
@@ -492,6 +536,37 @@ mod tests {
                 };
                 assert_eq!(OPCODES[opcode], Some(expected), "opcode {opcode:#04x}");
             }
+        }
+    }
+}
+
+#[test]
+fn accumulator_group_follows_the_opcode_pattern() {
+    let ops = [
+        (0x00, Operation::Alu(AluOp::Ora)),
+        (0x20, Operation::Alu(AluOp::And)),
+        (0x40, Operation::Alu(AluOp::Eor)),
+        (0x60, Operation::Alu(AluOp::Adc)),
+        (0xA0, Operation::Load(Reg::A)),
+        (0xC0, Operation::Compare(Reg::A)),
+    ];
+    // modes array unchanged
+    let modes = [
+        (0x01, Mode::IndirectX),
+        (0x05, Mode::ZeroPage),
+        (0x09, Mode::Immediate),
+        (0x0D, Mode::Absolute),
+        (0x11, Mode::IndirectY),
+        (0x15, Mode::ZeroPageX),
+        (0x19, Mode::AbsoluteY),
+        (0x1D, Mode::AbsoluteX),
+    ];
+
+    for (base, op) in ops {
+        for (offset, mode) in modes {
+            let opcode: usize = base + offset;
+            let expected = Instruction { op, mode };
+            assert_eq!(OPCODES[opcode], Some(expected), "opcode {opcode:#04x}");
         }
     }
 }
