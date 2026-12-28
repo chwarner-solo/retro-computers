@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg};
+use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -78,6 +78,10 @@ impl Cpu {
         self.s
     }
 
+    const fn stack_addr(self) -> u16 {
+        0x100 | self.s as u16
+    }
+
     fn fetch_opcode(self) -> (Self, BusCycle) {
         (
             Self {
@@ -104,6 +108,10 @@ impl Cpu {
     fn execute(self, ir: Instruction, t: u8, latch: u16, data: u8) -> (Self, BusCycle) {
         match (ir.mode, t) {
             (Mode::Implied, 1) => self.apply(ir.op, data).fetch_opcode(),
+            (Mode::Stack, _) => match ir.op {
+                Operation::Stack(op) => self.stack(ir, op, t, latch, data),
+                _ => unreachable!("{:?} is not a stack operation", ir.op),
+            },
             (Mode::Immediate, 1) => {
                 let pc = self.pc.wrapping_add(1);
                 Self { pc, ..self }.apply(ir.op, data).fetch_opcode()
@@ -318,7 +326,11 @@ impl Cpu {
                 Self { a, p, ..self }
             }
             Operation::Compare(reg) => self.compare(self.reg(reg), value),
-            Operation::Nop | Operation::Store(_) | Operation::Jmp | Operation::Branch(..) => self,
+            Operation::Nop
+            | Operation::Store(_)
+            | Operation::Jmp
+            | Operation::Branch(..)
+            | Operation::Stack(..) => self,
         }
     }
 
@@ -392,6 +404,37 @@ impl Cpu {
         Self {
             p: self.p.with_nz(value),
             ..self.with_reg(reg, value)
+        }
+    }
+
+    fn stack(self, ir: Instruction, op: StackOp, t: u8, latch: u16, data: u8) -> (Self, BusCycle) {
+        let at = |cpu: Self, t| Self {
+            step: Step::Execute { ir, t, latch },
+            ..cpu
+        };
+
+        match (op, t) {
+            (StackOp::Push(reg), 1) => {
+                let next = Self {
+                    s: self.s.wrapping_sub(1),
+                    ..self
+                };
+                (
+                    at(next, 2),
+                    BusCycle::write(self.stack_addr(), self.reg(reg)),
+                )
+            }
+            (StackOp::Pull(_), 1) => (at(self, 2), BusCycle::read(self.stack_addr())),
+            (StackOp::Pull(_), 2) => {
+                let next = Self {
+                    s: self.s.wrapping_add(1),
+                    ..self
+                };
+                (at(next, 3), BusCycle::read(next.stack_addr()))
+            }
+            (StackOp::Push(_), 2) => self.fetch_opcode(),
+            (StackOp::Pull(reg), 3) => self.load(reg, data).fetch_opcode(),
+            _ => unreachable!("stack op has no cycle {t}"),
         }
     }
 }

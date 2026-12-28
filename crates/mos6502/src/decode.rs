@@ -1,4 +1,8 @@
-use crate::decode::Mode::{AbsoluteX, ZeroPage, ZeroPageX};
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StackOp {
+    Push(Reg),
+    Pull(Reg),
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AluOp {
@@ -35,6 +39,7 @@ pub(crate) enum Operation {
     Inx,
     Nop,
     Alu(AluOp),
+    Stack(StackOp),
 }
 
 impl Operation {
@@ -56,6 +61,7 @@ pub(crate) enum Mode {
     IndirectX,
     IndirectY,
     Relative,
+    Stack,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +169,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Alu(AluOp::Eor),
         mode: Mode::ZeroPage,
     });
+    table[0x48] = Some(Instruction {
+        op: Operation::Stack(StackOp::Push(Reg::A)),
+        mode: Mode::Stack,
+    });
     table[0x49] = Some(Instruction {
         op: Operation::Alu(AluOp::Eor),
         mode: Mode::Immediate,
@@ -193,15 +203,11 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0x59] = Some(Instruction {
         op: Operation::Alu(AluOp::Eor),
-        mode: AbsoluteX,
+        mode: Mode::AbsoluteY,
     });
     table[0x5D] = Some(Instruction {
         op: Operation::Alu(AluOp::Eor),
         mode: Mode::AbsoluteX,
-    });
-    table[0x60] = Some(Instruction {
-        op: Operation::Alu(AluOp::Adc),
-        mode: Mode::Absolute,
     });
     table[0x61] = Some(Instruction {
         op: Operation::Alu(AluOp::Adc),
@@ -209,11 +215,19 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0x65] = Some(Instruction {
         op: Operation::Alu(AluOp::Adc),
-        mode: ZeroPage,
+        mode: Mode::ZeroPage,
+    });
+    table[0x68] = Some(Instruction {
+        op: Operation::Stack(StackOp::Pull(Reg::A)),
+        mode: Mode::Stack,
     });
     table[0x69] = Some(Instruction {
         op: Operation::Alu(AluOp::Adc),
         mode: Mode::Immediate,
+    });
+    table[0x6D] = Some(Instruction {
+        op: Operation::Alu(AluOp::Adc),
+        mode: Mode::Absolute,
     });
     table[0x70] = Some(Instruction {
         op: Operation::Branch(Flag::Overflow, true),
@@ -225,7 +239,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0x75] = Some(Instruction {
         op: Operation::Alu(AluOp::Adc),
-        mode: ZeroPageX,
+        mode: Mode::ZeroPageX,
     });
     table[0x78] = Some(Instruction {
         op: Operation::Sei,
@@ -445,3 +459,39 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alu_group_follows_the_opcode_pattern() {
+        let ops = [
+            (0x00, AluOp::Ora),
+            (0x20, AluOp::And),
+            (0x40, AluOp::Eor),
+            (0x60, AluOp::Adc),
+        ];
+        let modes = [
+            (0x01, Mode::IndirectX),
+            (0x05, Mode::ZeroPage),
+            (0x09, Mode::Immediate),
+            (0x0D, Mode::Absolute),
+            (0x11, Mode::IndirectY),
+            (0x15, Mode::ZeroPageX),
+            (0x19, Mode::AbsoluteY),
+            (0x1D, Mode::AbsoluteX),
+        ];
+
+        for (base, op) in ops {
+            for (offset, mode) in modes {
+                let opcode: usize = base + offset;
+                let expected = Instruction {
+                    op: Operation::Alu(op),
+                    mode,
+                };
+                assert_eq!(OPCODES[opcode], Some(expected), "opcode {opcode:#04x}");
+            }
+        }
+    }
+}
