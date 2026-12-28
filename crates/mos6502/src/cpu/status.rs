@@ -1,9 +1,22 @@
+use crate::decode::Flag;
+
 const ZERO: u8 = 0x02;
 const NEGATIVE: u8 = 0x80;
 const CARRY: u8 = 0x01;
 const OVERFLOW: u8 = 0x40;
 const INTERRUPT_DISABLE: u8 = 0x04;
 const DECIMAL: u8 = 0x08;
+
+const fn mask(flag: Flag) -> u8 {
+    match flag {
+        Flag::Carry => 0x01,
+        Flag::Zero => 0x02,
+        Flag::InterruptDisable => 0x04,
+        Flag::Decimal => 0x08,
+        Flag::Overflow => 0x40,
+        Flag::Negative => 0x80,
+    }
+}
 
 /// The 6502 process status register (P)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -49,10 +62,6 @@ impl Status {
         self.with_bit(OVERFLOW, on)
     }
 
-    pub(super) const fn with_decimal(self, on: bool) -> Self {
-        self.with_bit(DECIMAL, on)
-    }
-
     pub(super) const fn with_interrupt_disable(self, on: bool) -> Self {
         self.with_bit(INTERRUPT_DISABLE, on)
     }
@@ -63,6 +72,17 @@ impl Status {
 
     pub(super) const fn pulled(value: u8) -> Self {
         Self(value & !0x30)
+    }
+    pub(super) const fn is_set(self, flag: Flag) -> bool {
+        self.0 & mask(flag) != 0
+    }
+
+    pub(super) const fn with(self, flag: Flag, on: bool) -> Self {
+        if on {
+            Self(self.0 | mask(flag))
+        } else {
+            Self(self.0 & !mask(flag))
+        }
     }
 
     const fn with_bit(self, mask: u8, on: bool) -> Self {

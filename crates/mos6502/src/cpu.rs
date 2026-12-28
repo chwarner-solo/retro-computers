@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
+use crate::decode::{Instruction, Mode, OPCODES, Operation, Reg, StackOp};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -256,7 +256,7 @@ impl Cpu {
                     ..self
                 };
                 match ir.op {
-                    Operation::Branch(flag, when) if next.flag(flag) == when => {
+                    Operation::Branch(flag, when) if next.p.is_set(flag) == when => {
                         let step = Step::Execute {
                             ir,
                             t: 2,
@@ -290,37 +290,15 @@ impl Cpu {
 
     fn apply(self, op: Operation, value: u8) -> Self {
         match op {
-            Operation::Dex => self.load(Reg::X, self.x.wrapping_sub(1)),
-            Operation::Inx => self.load(Reg::X, self.x.wrapping_add(1)),
-            Operation::Dey => self.load(Reg::Y, self.y.wrapping_sub(1)),
-            Operation::Iny => self.load(Reg::Y, self.y.wrapping_add(1)),
+            Operation::Increment(reg) => self.load(reg, self.reg(reg).wrapping_add(1)),
+            Operation::Decrement(reg) => self.load(reg, self.reg(reg).wrapping_sub(1)),
             Operation::Load(reg) => self.load(reg, value),
-            Operation::Sed => Self {
-                p: self.p.with_decimal(true),
-                ..self
-            },
-            Operation::Cld => Self {
-                p: self.p.with_decimal(false),
-                ..self
-            },
-            Operation::Sei => Self {
-                p: self.p.with_interrupt_disable(true),
-                ..self
-            },
-            Operation::Cli => Self {
-                p: self.p.with_interrupt_disable(false),
+            Operation::SetFlag(flag, on) => Self {
+                p: self.p.with(flag, on),
                 ..self
             },
             Operation::Transfer(from, Reg::S) => self.with_reg(Reg::S, self.reg(from)),
             Operation::Transfer(from, to) => self.load(to, self.reg(from)),
-            Operation::Clc => Self {
-                p: self.p.with_carry(false),
-                ..self
-            },
-            Operation::Sec => Self {
-                p: self.p.with_carry(true),
-                ..self
-            },
             Operation::Alu(op) => {
                 let (a, p) = alu::evaluate(op, self.a, value, self.p);
                 Self { a, p, ..self }
@@ -363,15 +341,6 @@ impl Cpu {
             },
             cycle,
         )
-    }
-
-    const fn flag(self, flag: Flag) -> bool {
-        match flag {
-            Flag::Carry => self.p.carry(),
-            Flag::Zero => self.p.zero(),
-            Flag::Overflow => self.p.overflow(),
-            Flag::Negative => self.p.negative(),
-        }
     }
 
     fn compare(self, register: u8, value: u8) -> Self {

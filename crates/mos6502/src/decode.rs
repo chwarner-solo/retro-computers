@@ -27,20 +27,13 @@ pub(crate) enum Operation {
     Compare(Reg),
     Transfer(Reg, Reg),
     Jmp,
-    Clc,
-    Sec,
-    Cli,
-    Sei,
-    Cld,
-    Sed,
     Branch(Flag, bool),
-    Dey,
-    Iny,
-    Dex,
-    Inx,
     Nop,
     Alu(AluOp),
     Stack(StackOp),
+    SetFlag(Flag, bool),
+    Increment(Reg),
+    Decrement(Reg),
 }
 
 impl Operation {
@@ -75,6 +68,8 @@ pub(crate) struct Instruction {
 pub(crate) enum Flag {
     Carry,
     Zero,
+    InterruptDisable,
+    Decimal,
     Overflow,
     Negative,
 }
@@ -90,7 +85,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x10] = ins(Operation::Branch(Flag::Negative, false), Mode::Relative);
     table[0x11] = ins(Operation::Alu(AluOp::Ora), Mode::IndirectY);
     table[0x15] = ins(Operation::Alu(AluOp::Ora), Mode::ZeroPageX);
-    table[0x18] = ins(Operation::Clc, Mode::Implied);
+    table[0x18] = ins(Operation::SetFlag(Flag::Carry, false), Mode::Implied);
     table[0x19] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteY);
     table[0x1D] = ins(Operation::Alu(AluOp::Ora), Mode::AbsoluteX);
     table[0x21] = ins(Operation::Alu(AluOp::And), Mode::IndirectX);
@@ -101,7 +96,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x30] = ins(Operation::Branch(Flag::Negative, true), Mode::Relative);
     table[0x31] = ins(Operation::Alu(AluOp::And), Mode::IndirectY);
     table[0x35] = ins(Operation::Alu(AluOp::And), Mode::ZeroPageX);
-    table[0x38] = ins(Operation::Sec, Mode::Implied);
+    table[0x38] = ins(Operation::SetFlag(Flag::Carry, true), Mode::Implied);
     table[0x39] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteY);
     table[0x3D] = ins(Operation::Alu(AluOp::And), Mode::AbsoluteX);
     table[0x41] = ins(Operation::Alu(AluOp::Eor), Mode::IndirectX);
@@ -113,7 +108,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x50] = ins(Operation::Branch(Flag::Overflow, false), Mode::Relative);
     table[0x51] = ins(Operation::Alu(AluOp::Eor), Mode::IndirectY);
     table[0x55] = ins(Operation::Alu(AluOp::Eor), Mode::ZeroPageX);
-    table[0x58] = ins(Operation::Cli, Mode::Implied);
+    table[0x58] = ins(
+        Operation::SetFlag(Flag::InterruptDisable, false),
+        Mode::Implied,
+    );
     table[0x59] = ins(Operation::Alu(AluOp::Eor), Mode::AbsoluteY);
     table[0x5D] = ins(Operation::Alu(AluOp::Eor), Mode::AbsoluteX);
     table[0x61] = ins(Operation::Alu(AluOp::Adc), Mode::IndirectX);
@@ -124,14 +122,17 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0x70] = ins(Operation::Branch(Flag::Overflow, true), Mode::Relative);
     table[0x71] = ins(Operation::Alu(AluOp::Adc), Mode::IndirectY);
     table[0x75] = ins(Operation::Alu(AluOp::Adc), Mode::ZeroPageX);
-    table[0x78] = ins(Operation::Sei, Mode::Implied);
+    table[0x78] = ins(
+        Operation::SetFlag(Flag::InterruptDisable, true),
+        Mode::Implied,
+    );
     table[0x79] = ins(Operation::Alu(AluOp::Adc), Mode::AbsoluteY);
     table[0x7D] = ins(Operation::Alu(AluOp::Adc), Mode::AbsoluteX);
     table[0x81] = ins(Operation::Store(Reg::A), Mode::IndirectX);
     table[0x84] = ins(Operation::Store(Reg::Y), Mode::ZeroPage);
     table[0x85] = ins(Operation::Store(Reg::A), Mode::ZeroPage);
     table[0x86] = ins(Operation::Store(Reg::X), Mode::ZeroPage);
-    table[0x88] = ins(Operation::Dey, Mode::Implied);
+    table[0x88] = ins(Operation::Decrement(Reg::Y), Mode::Implied);
     table[0x8A] = ins(Operation::Transfer(Reg::X, Reg::A), Mode::Implied);
     table[0x8C] = ins(Operation::Store(Reg::Y), Mode::Absolute);
     table[0x8D] = ins(Operation::Store(Reg::A), Mode::Absolute);
@@ -171,24 +172,24 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xC1] = ins(Operation::Compare(Reg::A), Mode::IndirectX);
     table[0xC4] = ins(Operation::Compare(Reg::Y), Mode::ZeroPage);
     table[0xC5] = ins(Operation::Compare(Reg::A), Mode::ZeroPage);
-    table[0xC8] = ins(Operation::Iny, Mode::Implied);
+    table[0xC8] = ins(Operation::Increment(Reg::Y), Mode::Implied);
     table[0xC9] = ins(Operation::Compare(Reg::A), Mode::Immediate);
-    table[0xCA] = ins(Operation::Dex, Mode::Implied);
+    table[0xCA] = ins(Operation::Decrement(Reg::X), Mode::Implied);
     table[0xCC] = ins(Operation::Compare(Reg::Y), Mode::Absolute);
     table[0xCD] = ins(Operation::Compare(Reg::A), Mode::Absolute);
     table[0xD0] = ins(Operation::Branch(Flag::Zero, false), Mode::Relative);
     table[0xD1] = ins(Operation::Compare(Reg::A), Mode::IndirectY);
     table[0xD5] = ins(Operation::Compare(Reg::A), Mode::ZeroPageX);
-    table[0xD8] = ins(Operation::Cld, Mode::Implied);
+    table[0xD8] = ins(Operation::SetFlag(Flag::Decimal, false), Mode::Implied);
     table[0xD9] = ins(Operation::Compare(Reg::A), Mode::AbsoluteY);
     table[0xDD] = ins(Operation::Compare(Reg::A), Mode::AbsoluteX);
     table[0xE0] = ins(Operation::Compare(Reg::X), Mode::Immediate);
     table[0xE4] = ins(Operation::Compare(Reg::X), Mode::ZeroPage);
-    table[0xE8] = ins(Operation::Inx, Mode::Implied);
+    table[0xE8] = ins(Operation::Increment(Reg::X), Mode::Implied);
     table[0xEA] = ins(Operation::Nop, Mode::Implied);
     table[0xEC] = ins(Operation::Compare(Reg::X), Mode::Absolute);
     table[0xF0] = ins(Operation::Branch(Flag::Zero, true), Mode::Relative);
-    table[0xF8] = ins(Operation::Sed, Mode::Implied);
+    table[0xF8] = ins(Operation::SetFlag(Flag::Decimal, true), Mode::Implied);
     table
 };
 
