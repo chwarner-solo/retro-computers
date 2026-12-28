@@ -25,6 +25,7 @@ pub(crate) enum Operation {
     Iny,
     Dex,
     Inx,
+    Nop,
 }
 
 impl Operation {
@@ -295,6 +296,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     });
     table[0xE8] = Some(Instruction {
         op: Operation::Inx,
+        mode: Mode::Implied,
+    });
+    table[0xEA] = Some(Instruction {
+        op: Operation::Nop,
         mode: Mode::Implied,
     });
     table[0xF0] = Some(Instruction {

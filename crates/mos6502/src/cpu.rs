@@ -326,7 +326,7 @@ impl Cpu {
                 }
             }
             Operation::Compare(reg) => self.compare(self.reg(reg), value),
-            Operation::Store(_) | Operation::Jmp | Operation::Branch(..) => self,
+            Operation::Nop | Operation::Store(_) | Operation::Jmp | Operation::Branch(..) => self,
         }
     }
 
