@@ -55,3 +55,30 @@ fn rts_returns_to_the_instruction_after_the_jsr() {
 
     assert_eq!(cpu.sp(), 0xFD);
 }
+
+#[test]
+fn brk_pushes_pc_and_flags_then_takes_the_irq_vector() {
+    let script = [
+        (0x58, BusCycle::read(0x8001)), // CLI, so we can see BRK set I
+        (0x00, BusCycle::fetch(0x8001)),
+        (0x00, BusCycle::read(0x8002)), // BRK
+        (0x00, BusCycle::write(0x01FD, 0x80)),
+        (0x00, BusCycle::write(0x01FC, 0x03)),
+        (0x00, BusCycle::write(0x01FB, 0x30)),
+        (0x00, BusCycle::read(0xFFFE)),
+        (0x34, BusCycle::read(0xFFFF)),
+        (0x12, BusCycle::fetch(0x1234)),
+    ];
+
+    let cpu = script
+        .iter()
+        .enumerate()
+        .fold(booted(), |cpu, (i, &(data, expected))| {
+            let (cpu, bus) = cpu.tick(Input::data(data));
+            assert_eq!(bus, expected, "tick {i}");
+            cpu
+        });
+
+    assert!(cpu.interrupt_disable());
+    assert_eq!(cpu.sp(), 0xFA);
+}

@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Instruction, Mode, OPCODES, Operation, Reg, StackOp};
+use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -484,6 +484,42 @@ impl Cpu {
             }
             (StackOp::Return, 5) => {
                 let pc = self.pc.wrapping_add(1);
+                Self { pc, ..self }.fetch_opcode()
+            }
+            (StackOp::Break, 1..=3) => {
+                let pc = if t == 1 {
+                    self.pc.wrapping_add(1)
+                } else {
+                    self.pc
+                };
+                let [lo, hi] = pc.to_le_bytes();
+                let byte = match t {
+                    1 => hi,
+                    2 => lo,
+                    _ => self.p.pushed(),
+                };
+                let next = Self {
+                    pc,
+                    s: self.s.wrapping_sub(1),
+                    ..self
+                };
+                (at(next, t + 1), BusCycle::write(self.stack_addr(), byte))
+            }
+            (StackOp::Break, 4) => (at(self, 5), BusCycle::read(0xFFFE)),
+            (StackOp::Break, 5) => {
+                let next = Self {
+                    p: self.p.with(Flag::InterruptDisable, true),
+                    step: Step::Execute {
+                        ir,
+                        t: 6,
+                        latch: u16::from(data),
+                    },
+                    ..self
+                };
+                (next, BusCycle::read(0xFFFF))
+            }
+            (StackOp::Break, 6) => {
+                let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
             _ => unreachable!("stack op has no cycle {t}"),
