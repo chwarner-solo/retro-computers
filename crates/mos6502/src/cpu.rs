@@ -303,12 +303,8 @@ impl Cpu {
                 p: self.p.with_interrupt_disable(false),
                 ..self
             },
-            Operation::Txs => Self { s: self.x, ..self },
-            Operation::Tsx => Self {
-                x: self.s,
-                p: self.p.with_nz(self.s),
-                ..self
-            },
+            Operation::Transfer(from, Reg::S) => self.with_reg(Reg::S, self.reg(from)),
+            Operation::Transfer(from, to) => self.load(to, self.reg(from)),
             Operation::Clc => Self {
                 p: self.p.with_carry(false),
                 ..self
@@ -387,6 +383,7 @@ impl Cpu {
             Reg::A => self.a,
             Reg::X => self.x,
             Reg::Y => self.y,
+            Reg::S => self.s,
         }
     }
 
@@ -395,6 +392,7 @@ impl Cpu {
             Reg::A => Self { a: value, ..self },
             Reg::X => Self { x: value, ..self },
             Reg::Y => Self { y: value, ..self },
+            Reg::S => Self { s: value, ..self },
         }
     }
 

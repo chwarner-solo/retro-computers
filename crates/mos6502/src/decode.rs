@@ -3,6 +3,7 @@ pub(crate) enum Reg {
     A,
     X,
     Y,
+    S,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub(crate) enum Operation {
     Load(Reg),
     Store(Reg),
     Compare(Reg),
+    Transfer(Reg, Reg),
     Jmp,
     Clc,
     Sec,
@@ -18,8 +20,6 @@ pub(crate) enum Operation {
     Sei,
     Cld,
     Sed,
-    Txs,
-    Tsx,
     Branch(Flag, bool),
     Dey,
     Iny,
@@ -125,6 +125,10 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Dey,
         mode: Mode::Implied,
     });
+    table[0x8A] = Some(Instruction {
+        op: Operation::Transfer(Reg::X, Reg::A),
+        mode: Mode::Implied,
+    });
     table[0x8C] = Some(Instruction {
         op: Operation::Store(Reg::Y),
         mode: Mode::Absolute,
@@ -157,17 +161,21 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Store(Reg::X),
         mode: Mode::ZeroPageY,
     });
+    table[0x98] = Some(Instruction {
+        op: Operation::Transfer(Reg::Y, Reg::A),
+        mode: Mode::Implied,
+    });
+    table[0x99] = Some(Instruction {
+        op: Operation::Store(Reg::A),
+        mode: Mode::AbsoluteY,
+    });
     table[0x9A] = Some(Instruction {
-        op: Operation::Txs,
+        op: Operation::Transfer(Reg::X, Reg::S),
         mode: Mode::Implied,
     });
     table[0x9D] = Some(Instruction {
         op: Operation::Store(Reg::A),
         mode: Mode::AbsoluteX,
-    });
-    table[0x99] = Some(Instruction {
-        op: Operation::Store(Reg::A),
-        mode: Mode::AbsoluteY,
     });
     table[0xA0] = Some(Instruction {
         op: Operation::Load(Reg::Y),
@@ -193,9 +201,17 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         op: Operation::Load(Reg::X),
         mode: Mode::ZeroPage,
     });
+    table[0xA8] = Some(Instruction {
+        op: Operation::Transfer(Reg::A, Reg::Y),
+        mode: Mode::Implied,
+    });
     table[0xA9] = Some(Instruction {
         op: Operation::Load(Reg::A),
         mode: Mode::Immediate,
+    });
+    table[0xAA] = Some(Instruction {
+        op: Operation::Transfer(Reg::A, Reg::X),
+        mode: Mode::Implied,
     });
     table[0xAC] = Some(Instruction {
         op: Operation::Load(Reg::Y),
@@ -234,7 +250,7 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
         mode: Mode::AbsoluteY,
     });
     table[0xBA] = Some(Instruction {
-        op: Operation::Tsx,
+        op: Operation::Transfer(Reg::S, Reg::X),
         mode: Mode::Implied,
     });
     table[0xBC] = Some(Instruction {
