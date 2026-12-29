@@ -21,6 +21,7 @@ pub(crate) enum AluOp {
     Ror,
     Inc,
     Dec,
+    Sbc,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reg {
@@ -230,15 +231,23 @@ pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     table[0xDD] = ins(Operation::Compare(Reg::A), Mode::AbsoluteX);
     table[0xDE] = ins(Operation::Modify(AluOp::Dec), Mode::AbsoluteX);
     table[0xE0] = ins(Operation::Compare(Reg::X), Mode::Immediate);
+    table[0xE1] = ins(Operation::Alu(AluOp::Sbc), Mode::IndirectX);
     table[0xE4] = ins(Operation::Compare(Reg::X), Mode::ZeroPage);
+    table[0xE5] = ins(Operation::Alu(AluOp::Sbc), Mode::ZeroPage);
     table[0xE6] = ins(Operation::Modify(AluOp::Inc), Mode::ZeroPage);
     table[0xE8] = ins(Operation::Increment(Reg::X), Mode::Implied);
+    table[0xE9] = ins(Operation::Alu(AluOp::Sbc), Mode::Immediate);
     table[0xEA] = ins(Operation::Nop, Mode::Implied);
     table[0xEC] = ins(Operation::Compare(Reg::X), Mode::Absolute);
+    table[0xED] = ins(Operation::Alu(AluOp::Sbc), Mode::Absolute);
     table[0xEE] = ins(Operation::Modify(AluOp::Inc), Mode::Absolute);
     table[0xF0] = ins(Operation::Branch(Flag::Zero, true), Mode::Relative);
+    table[0xF1] = ins(Operation::Alu(AluOp::Sbc), Mode::IndirectY);
+    table[0xF5] = ins(Operation::Alu(AluOp::Sbc), Mode::ZeroPageX);
     table[0xF6] = ins(Operation::Modify(AluOp::Inc), Mode::ZeroPageX);
     table[0xF8] = ins(Operation::SetFlag(Flag::Decimal, true), Mode::Implied);
+    table[0xF9] = ins(Operation::Alu(AluOp::Sbc), Mode::AbsoluteY);
+    table[0xFD] = ins(Operation::Alu(AluOp::Sbc), Mode::AbsoluteX);
     table[0xFE] = ins(Operation::Modify(AluOp::Inc), Mode::AbsoluteX);
     table
 };
@@ -260,6 +269,7 @@ mod tests {
             (0x60, Operation::Alu(AluOp::Adc)),
             (0xA0, Operation::Load(Reg::A)),
             (0xC0, Operation::Compare(Reg::A)),
+            (0xE0, Operation::Alu(AluOp::Sbc)),
         ];
         // modes array unchanged
         let modes = [

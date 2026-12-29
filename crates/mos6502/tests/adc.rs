@@ -38,3 +38,26 @@ fn adc_immediate_adds_with_carry() {
         );
     }
 }
+#[test]
+fn sbc_immediate_subtracts_with_borrow() {
+    // carry setup, a, m, expected, carry, overflow
+    let cases = [
+        (0x38, 0x50, 0x10, 0x40, true, false),
+        (0x18, 0x50, 0x10, 0x3F, true, false), // carry clear borrows one
+        (0x38, 0x10, 0x20, 0xF0, false, false),
+        (0x38, 0x50, 0xB0, 0xA0, false, true),
+        (0x38, 0xD0, 0x70, 0x60, true, true),
+    ];
+
+    for (setup, a, m, expected, carry, overflow) in cases {
+        let cpu = [setup, 0, 0xA9, a, 0xE9, m]
+            .iter()
+            .fold(booted(), |cpu, &b| cpu.tick(Input::data(b)).0);
+
+        assert_eq!(
+            (cpu.a(), cpu.carry(), cpu.overflow()),
+            (expected, carry, overflow),
+            "{a:#04x} - {m:#04x}"
+        );
+    }
+}
