@@ -12,6 +12,7 @@ pub(crate) enum StackOp {
 pub(crate) enum Source {
     Brk,
     Irq,
+    Nmi,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

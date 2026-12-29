@@ -28,6 +28,8 @@ pub struct Cpu {
     pc: u16,
     step: Step,
     irq_due: bool,
+    nmi_pending: bool,
+    nmi_line: bool,
 }
 
 impl Cpu {
@@ -41,6 +43,8 @@ impl Cpu {
             pc: 0,
             step: Step::ResetLo,
             irq_due: false,
+            nmi_pending: false,
+            nmi_line: false,
         }
     }
 
@@ -90,7 +94,11 @@ impl Cpu {
         (
             Self {
                 step: Step::Decode {
-                    interrupt: self.irq_due.then_some(Source::Irq),
+                    interrupt: if self.nmi_pending {
+                        Some(Source::Nmi)
+                    } else {
+                        self.irq_due.then_some(Source::Irq)
+                    },
                 },
                 ..self
             },
@@ -535,8 +543,8 @@ impl Cpu {
                 };
                 (at(next, t + 1), BusCycle::write(self.stack_addr(), byte))
             }
-            (StackOp::Interrupt(_), 4) => (at(self, 5), BusCycle::read(0xFFFE)),
-            (StackOp::Interrupt(_), 5) => {
+            (StackOp::Interrupt(source), 4) => (at(self, 5), BusCycle::read(Cpu::vector(source))),
+            (StackOp::Interrupt(source), 5) => {
                 let next = Self {
                     p: self.p.with(Flag::InterruptDisable, true),
                     step: Step::Execute {
@@ -546,7 +554,7 @@ impl Cpu {
                     },
                     ..self
                 };
-                (next, BusCycle::read(0xFFFF))
+                (next, BusCycle::read(Cpu::vector(source) + 1))
             }
             (StackOp::Interrupt(_), 6) => {
                 let pc = u16::from_le_bytes([latch as u8, data]);
@@ -609,7 +617,15 @@ impl Cpu {
                     mode: Mode::Stack,
                 };
                 let step = Step::Execute { ir, t: 1, latch: 0 };
-                (Self { step, ..self }, BusCycle::read(self.pc))
+                let nmi_pending = self.nmi_pending && source != Source::Nmi;
+                (
+                    Self {
+                        step,
+                        nmi_pending,
+                        ..self
+                    },
+                    BusCycle::read(self.pc),
+                )
             }
             Step::Execute { ir, t, latch } => self.execute(ir, t, latch, data),
             Step::ModifyWrite { op, addr, value } => {
@@ -626,6 +642,13 @@ impl Cpu {
             Step::Finish => self.fetch_opcode(),
         }
     }
+
+    const fn vector(source: Source) -> u16 {
+        match source {
+            Source::Nmi => 0xFFFA,
+            Source::Brk | Source::Irq => 0xFFFE,
+        }
+    }
 }
 
 impl Processor for Cpu {
@@ -635,6 +658,15 @@ impl Processor for Cpu {
     fn tick(self, input: Input) -> (Self, BusCycle) {
         let (next, cycle) = self.advance(input.data);
         let irq_due = input.irq && !next.p.is_set(Flag::InterruptDisable);
-        (Self { irq_due, ..next }, cycle)
+        let nmi_pending = next.nmi_pending || (input.nmi && !next.nmi_line);
+        (
+            Self {
+                irq_due,
+                nmi_pending,
+                nmi_line: input.nmi,
+                ..next
+            },
+            cycle,
+        )
     }
 }
