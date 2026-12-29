@@ -16,6 +16,7 @@ enum Step {
     Execute { ir: Instruction, t: u8, latch: u16 }, // the Instruction Register
     ModifyWrite { op: AluOp, addr: u16, value: u8 },
     Finish,
+    Jammed { opcode: u8 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +87,13 @@ impl Cpu {
         self.s
     }
 
+    pub const fn jammed(&self) -> Option<u8> {
+        match self.step {
+            Step::Jammed { opcode } => Some(opcode),
+            _ => None,
+        }
+    }
+
     const fn stack_addr(self) -> u16 {
         0x100 | self.s as u16
     }
@@ -108,7 +116,8 @@ impl Cpu {
 
     fn decode(self, opcode: u8) -> (Self, BusCycle) {
         let Some(ir) = OPCODES[opcode as usize] else {
-            todo!("opcode {opcode:#04x}")
+            let step = Step::Jammed { opcode };
+            return (Self { step, ..self }, BusCycle::read(0xFFFF));
         };
         let next = Self {
             pc: self.pc.wrapping_add(1),
@@ -639,6 +648,7 @@ impl Cpu {
                     BusCycle::write(addr, result),
                 )
             }
+            Step::Jammed { .. } => (self, BusCycle::read(0xFFFF)),
             Step::Finish => self.fetch_opcode(),
         }
     }
