@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{AluOp, Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
+use crate::decode::{AluOp, Flag, Instruction, Mode, OPCODES, Operation, Reg, Source, StackOp};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -12,7 +12,7 @@ enum Step {
     ResetLo,
     ResetHi,
     LoadVector { lo: u8 },
-    Decode,
+    Decode { interrupt: Option<Source> },
     Execute { ir: Instruction, t: u8, latch: u16 }, // the Instruction Register
     ModifyWrite { op: AluOp, addr: u16, value: u8 },
     Finish,
@@ -27,6 +27,7 @@ pub struct Cpu {
     p: Status,
     pc: u16,
     step: Step,
+    irq_due: bool,
 }
 
 impl Cpu {
@@ -39,6 +40,7 @@ impl Cpu {
             p: Status::default().with_interrupt_disable(true),
             pc: 0,
             step: Step::ResetLo,
+            irq_due: false,
         }
     }
 
@@ -87,7 +89,9 @@ impl Cpu {
     fn fetch_opcode(self) -> (Self, BusCycle) {
         (
             Self {
-                step: Step::Decode,
+                step: Step::Decode {
+                    interrupt: self.irq_due.then_some(Source::Irq),
+                },
                 ..self
             },
             BusCycle::fetch(self.pc),
@@ -511,8 +515,8 @@ impl Cpu {
                 let pc = self.pc.wrapping_add(1);
                 Self { pc, ..self }.fetch_opcode()
             }
-            (StackOp::Break, 1..=3) => {
-                let pc = if t == 1 {
+            (StackOp::Interrupt(source), 1..=3) => {
+                let pc = if t == 1 && source == Source::Brk {
                     self.pc.wrapping_add(1)
                 } else {
                     self.pc
@@ -521,7 +525,8 @@ impl Cpu {
                 let byte = match t {
                     1 => hi,
                     2 => lo,
-                    _ => self.p.pushed(),
+                    _ if source == Source::Brk => self.p.pushed(),
+                    _ => self.p.pushed() & !0x10, // B clear for a hardware interrupt
                 };
                 let next = Self {
                     pc,
@@ -530,8 +535,8 @@ impl Cpu {
                 };
                 (at(next, t + 1), BusCycle::write(self.stack_addr(), byte))
             }
-            (StackOp::Break, 4) => (at(self, 5), BusCycle::read(0xFFFE)),
-            (StackOp::Break, 5) => {
+            (StackOp::Interrupt(_), 4) => (at(self, 5), BusCycle::read(0xFFFE)),
+            (StackOp::Interrupt(_), 5) => {
                 let next = Self {
                     p: self.p.with(Flag::InterruptDisable, true),
                     step: Step::Execute {
@@ -543,7 +548,7 @@ impl Cpu {
                 };
                 (next, BusCycle::read(0xFFFF))
             }
-            (StackOp::Break, 6) => {
+            (StackOp::Interrupt(_), 6) => {
                 let pc = u16::from_le_bytes([latch as u8, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
@@ -574,13 +579,8 @@ impl Cpu {
             _ => unreachable!("stack op has no cycle {t}"),
         }
     }
-}
 
-impl Processor for Cpu {
-    type Input = Input;
-    type Output = BusCycle;
-
-    fn tick(self, input: Input) -> (Self, BusCycle) {
+    fn advance(self, data: u8) -> (Self, BusCycle) {
         match self.step {
             Step::ResetLo => (
                 Self {
@@ -591,17 +591,27 @@ impl Processor for Cpu {
             ),
             Step::ResetHi => (
                 Self {
-                    step: Step::LoadVector { lo: input.data },
+                    step: Step::LoadVector { lo: data },
                     ..self
                 },
                 BusCycle::read(0xFFFD),
             ),
             Step::LoadVector { lo } => {
-                let pc = u16::from_le_bytes([lo, input.data]);
+                let pc = u16::from_le_bytes([lo, data]);
                 Self { pc, ..self }.fetch_opcode()
             }
-            Step::Decode => self.decode(input.data),
-            Step::Execute { ir, t, latch } => self.execute(ir, t, latch, input.data),
+            Step::Decode { interrupt: None } => self.decode(data),
+            Step::Decode {
+                interrupt: Some(source),
+            } => {
+                let ir = Instruction {
+                    op: Operation::Stack(StackOp::Interrupt(source)),
+                    mode: Mode::Stack,
+                };
+                let step = Step::Execute { ir, t: 1, latch: 0 };
+                (Self { step, ..self }, BusCycle::read(self.pc))
+            }
+            Step::Execute { ir, t, latch } => self.execute(ir, t, latch, data),
             Step::ModifyWrite { op, addr, value } => {
                 let (result, p) = alu::evaluate(op, self.a, value, self.p);
                 (
@@ -615,5 +625,16 @@ impl Processor for Cpu {
             }
             Step::Finish => self.fetch_opcode(),
         }
+    }
+}
+
+impl Processor for Cpu {
+    type Input = Input;
+    type Output = BusCycle;
+
+    fn tick(self, input: Input) -> (Self, BusCycle) {
+        let (next, cycle) = self.advance(input.data);
+        let irq_due = input.irq && !next.p.is_set(Flag::InterruptDisable);
+        (Self { irq_due, ..next }, cycle)
     }
 }

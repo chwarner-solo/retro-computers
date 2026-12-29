@@ -4,8 +4,14 @@ pub(crate) enum StackOp {
     Pull(Reg),
     Call,
     Return,
-    Break,
     Rti,
+    Interrupt(Source),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Source {
+    Brk,
+    Irq,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,7 +98,10 @@ pub(crate) enum Flag {
 pub(crate) const OPCODES: [Option<Instruction>; 256] = {
     let mut table = [None; 256];
 
-    table[0x00] = ins(Operation::Stack(StackOp::Break), Mode::Stack);
+    table[0x00] = ins(
+        Operation::Stack(StackOp::Interrupt(Source::Brk)),
+        Mode::Stack,
+    );
     table[0x01] = ins(Operation::Alu(AluOp::Ora), Mode::IndirectX);
     table[0x05] = ins(Operation::Alu(AluOp::Ora), Mode::ZeroPage);
     table[0x06] = ins(Operation::Modify(AluOp::Asl), Mode::ZeroPage);
