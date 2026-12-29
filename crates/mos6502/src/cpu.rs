@@ -1,4 +1,5 @@
 mod alu;
+pub mod inspect;
 mod status;
 
 use crate::decode::{AluOp, Flag, Instruction, Mode, OPCODES, Operation, Reg, Source, StackOp};
