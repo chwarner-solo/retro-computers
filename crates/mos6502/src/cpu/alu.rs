@@ -30,6 +30,8 @@ pub(super) fn evaluate(op: AluOp, a: u8, m: u8, p: Status) -> (u8, Status) {
         AluOp::Rol => shifted(m << 1 | u8::from(p.carry()), m & 0x80 != 0, p),
         AluOp::Lsr => shifted(m >> 1, m & 0x01 != 0, p),
         AluOp::Ror => shifted(m >> 1 | u8::from(p.carry()) << 7, m & 0x01 != 0, p),
+        AluOp::Inc => (m.wrapping_add(1), p.with_nz(m.wrapping_add(1))),
+        AluOp::Dec => (m.wrapping_sub(1), p.with_nz(m.wrapping_sub(1))),
     }
 }
 

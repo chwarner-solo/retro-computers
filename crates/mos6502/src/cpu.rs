@@ -1,7 +1,7 @@
 mod alu;
 mod status;
 
-use crate::decode::{Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
+use crate::decode::{AluOp, Flag, Instruction, Mode, OPCODES, Operation, Reg, StackOp};
 use crate::pins::{BusCycle, Input};
 
 use chip::Processor;
@@ -14,6 +14,8 @@ enum Step {
     LoadVector { lo: u8 },
     Decode,
     Execute { ir: Instruction, t: u8, latch: u16 }, // the Instruction Register
+    ModifyWrite { op: AluOp, addr: u16, value: u8 },
+    Finish,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -123,7 +125,11 @@ impl Cpu {
                 (
                     Self {
                         pc: self.pc.wrapping_add(1),
-                        step: Step::Execute { ir, t: 2, latch: 0 },
+                        step: Step::Execute {
+                            ir,
+                            t: 2,
+                            latch: addr,
+                        },
                         ..self
                     },
                     cycle,
@@ -188,7 +194,11 @@ impl Cpu {
                 let addr = u16::from((latch as u8).wrapping_add(self.index(ir.mode)));
                 (
                     Self {
-                        step: Step::Execute { ir, t: 3, latch },
+                        step: Step::Execute {
+                            ir,
+                            t: 3,
+                            latch: addr,
+                        },
                         ..self
                     },
                     self.access(ir.op, addr),
@@ -306,7 +316,17 @@ impl Cpu {
             | (Mode::ZeroPageX | Mode::ZeroPageY, 3)
             | (Mode::Absolute, 3)
             | (Mode::AbsoluteX | Mode::AbsoluteY, 4)
-            | (Mode::IndirectX | Mode::IndirectY, 5) => self.apply(ir.op, data).fetch_opcode(),
+            | (Mode::IndirectX | Mode::IndirectY, 5) => match ir.op {
+                Operation::Modify(op) => {
+                    let step = Step::ModifyWrite {
+                        op,
+                        addr: latch,
+                        value: data,
+                    };
+                    (Self { step, ..self }, BusCycle::write(latch, data))
+                }
+                _ => self.apply(ir.op, data).fetch_opcode(),
+            },
             _ => unreachable!("{:?} has no cycle {t}", ir.mode),
         }
     }
@@ -335,7 +355,8 @@ impl Cpu {
             | Operation::Store(_)
             | Operation::Jmp
             | Operation::Branch(..)
-            | Operation::Stack(..) => self,
+            | Operation::Stack(..)
+            | Operation::Modify(..) => self,
         }
     }
 
@@ -581,6 +602,18 @@ impl Processor for Cpu {
             }
             Step::Decode => self.decode(input.data),
             Step::Execute { ir, t, latch } => self.execute(ir, t, latch, input.data),
+            Step::ModifyWrite { op, addr, value } => {
+                let (result, p) = alu::evaluate(op, self.a, value, self.p);
+                (
+                    Self {
+                        p,
+                        step: Step::Finish,
+                        ..self
+                    },
+                    BusCycle::write(addr, result),
+                )
+            }
+            Step::Finish => self.fetch_opcode(),
         }
     }
 }
