@@ -1,5 +1,6 @@
-use chip::Processor;
-use mos6502::{BusCycle, Cpu, Input, Op};
+use crate::{Board, Progress};
+use chip::{Inspect, Processor};
+use mos6502::{BusCycle, Cpu, Input, Op, Snapshot};
 
 use crate::Bus;
 
@@ -32,5 +33,24 @@ impl<B: Bus> Machine<B> {
         }
 
         cycle
+    }
+}
+
+impl<B: Bus> Board for Machine<B> {
+    type Snapshot = Snapshot;
+
+    fn clock(&mut self) -> Progress {
+        let cycle = self.tick();
+        if self.cpu.inspect().jammed {
+            Progress::Halted
+        } else if cycle.sync {
+            Progress::Fetch(cycle.addr)
+        } else {
+            Progress::Busy
+        }
+    }
+
+    fn inspect(&self) -> Snapshot {
+        self.cpu.inspect()
     }
 }
