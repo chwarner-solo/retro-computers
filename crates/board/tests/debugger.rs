@@ -1,4 +1,6 @@
-use board::{Debugger, FlatRam, Machine};
+use board::{Command, Debugger, Event, FlatRam, Machine};
+
+const LOOP: [u8; 4] = [0xE8, 0x4C, 0x00, 0x80]; // INX; JMP $8000
 
 fn debugger(program: &[u8]) -> Debugger<Machine<FlatRam>> {
     let mut image = vec![0; 0x1_0000];
@@ -24,4 +26,27 @@ fn step_returns_when_the_cpu_jams() {
     dbg.step();
 
     assert!(dbg.step().jammed);
+}
+
+#[test]
+fn run_stops_at_a_breakpoint_each_time_around() {
+    let mut dbg = debugger(&LOOP);
+    dbg.handle(Command::Break(0x8001));
+
+    for expected_x in [1, 2] {
+        match dbg.handle(Command::Run { cycles: 100 }) {
+            Event::Stopped(snap) => assert_eq!((snap.pc, snap.x), (0x8001, expected_x)),
+            other => panic!("expected a stop, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn run_gives_control_back_when_the_budget_is_spent() {
+    let mut dbg = debugger(&LOOP);
+
+    assert!(matches!(
+        dbg.handle(Command::Run { cycles: 100 }),
+        Event::Running
+    ));
 }
