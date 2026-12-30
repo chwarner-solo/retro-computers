@@ -50,3 +50,12 @@ fn run_gives_control_back_when_the_budget_is_spent() {
         Event::Running
     ));
 }
+#[test]
+fn shows_the_instruction_about_to_run() {
+    let mut dbg = debugger(&[0xEA, 0xA9, 0x42]); // NOP, LDA #$42
+    dbg.step(); // out of reset
+
+    assert_eq!(dbg.next_instruction().to_string(), "NOP");
+    dbg.step();
+    assert_eq!(dbg.next_instruction().to_string(), "LDA #$42");
+}

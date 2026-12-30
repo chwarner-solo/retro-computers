@@ -16,7 +16,7 @@ fn main() -> io::Result<()> {
     for line in io::stdin().lines() {
         match command::parse(&line?) {
             Some(Action::Send(cmd)) => match dbg.handle(cmd) {
-                Event::Stopped(snap) => println!("{snap}"),
+                Event::Stopped(snap) => println!("{snap} {}", dbg.next_instruction()),
                 Event::Running => println!("cycle budget spent"),
                 Event::BreakSet(addr) => println!("breakpoint at {addr:04x}"),
             },

@@ -17,4 +17,8 @@ impl Bus for FlatRam {
     fn write(&mut self, addr: u16, value: u8) {
         self.0[usize::from(addr)] = value;
     }
+
+    fn peek(&self, addr: u16) -> u8 {
+        self.0[usize::from(addr)]
+    }
 }

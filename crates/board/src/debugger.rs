@@ -58,4 +58,8 @@ impl<B: Board> Debugger<B> {
 
         Event::Running
     }
+
+    pub fn next_instruction(&self) -> B::Line {
+        self.board.next_instruction()
+    }
 }

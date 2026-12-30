@@ -28,4 +28,12 @@ impl Bus for MemoryMap {
             self.ram[usize::from(addr)] = value;
         }
     }
+
+    fn peek(&self, addr: u16) -> u8 {
+        match addr {
+            0x0000..=0x7FFF => self.ram[usize::from(addr)],
+            0xC000..=0xFFFF => self.rom[usize::from(addr - 0xC000)],
+            _ => 0xFF,
+        }
+    }
 }

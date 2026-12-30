@@ -1,6 +1,6 @@
 use crate::{Board, Progress};
 use chip::{Inspect, Processor};
-use mos6502::{BusCycle, Cpu, Input, Op, Snapshot};
+use mos6502::{BusCycle, Cpu, Input, Line, Op, Snapshot, disassemble};
 
 use crate::Bus;
 
@@ -38,6 +38,7 @@ impl<B: Bus> Machine<B> {
 
 impl<B: Bus> Board for Machine<B> {
     type Snapshot = Snapshot;
+    type Line = Line;
 
     fn clock(&mut self) -> Progress {
         let cycle = self.tick();
@@ -52,5 +53,11 @@ impl<B: Bus> Board for Machine<B> {
 
     fn inspect(&self) -> Snapshot {
         self.cpu.inspect()
+    }
+
+    fn next_instruction(&self) -> Self::Line {
+        let pc = self.cpu.inspect().pc;
+        let bytes = [0, 1, 2].map(|i| self.bus.peek(pc.wrapping_add(i)));
+        disassemble(bytes, pc)
     }
 }

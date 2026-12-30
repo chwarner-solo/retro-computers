@@ -8,9 +8,12 @@ pub use flat_ram::FlatRam;
 pub use machine::Machine;
 pub use memory_map::MemoryMap;
 
+use core::fmt::Display;
+
 pub trait Bus {
     fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, value: u8);
+    fn peek(&self, addr: u16) -> u8;
 }
 
 pub enum Progress {
@@ -21,6 +24,8 @@ pub enum Progress {
 
 pub trait Board {
     type Snapshot: Copy;
+    type Line: Display;
     fn clock(&mut self) -> Progress;
     fn inspect(&self) -> Self::Snapshot;
+    fn next_instruction(&self) -> Self::Line;
 }
