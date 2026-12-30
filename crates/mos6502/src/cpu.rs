@@ -625,6 +625,10 @@ impl Cpu {
                 let ir = Instruction {
                     op: Operation::Stack(StackOp::Interrupt(source)),
                     mode: Mode::Stack,
+                    mnemonic: match source {
+                        Source::Nmi => "NMI",
+                        _ => "IRQ",
+                    },
                 };
                 let step = Step::Execute { ir, t: 1, latch: 0 };
                 let nmi_pending = self.nmi_pending && source != Source::Nmi;
