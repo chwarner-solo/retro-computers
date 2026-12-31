@@ -2,6 +2,8 @@ use board::Command;
 
 pub enum Action {
     Send(Command),
+    Steps(u32),
+    Dump(u16),
     Quit,
 }
 
@@ -13,6 +15,8 @@ pub fn parse(line: &str) -> Option<Action> {
         "r" => Command::Run { cycles: 1_000_000 },
         "b" => Command::Break(u16::from_str_radix(words.next()?, 16).ok()?),
         "q" => return Some(Action::Quit),
+        "n" => return Some(Action::Steps(words.next()?.parse().ok()?)),
+        "m" => return Some(Action::Dump(u16::from_str_radix(words.next()?, 16).ok()?)),
         _ => return None,
     };
 
@@ -36,5 +40,9 @@ mod tests {
         ));
         assert!(matches!(parse("q"), Some(Action::Quit)));
         assert!(parse("b zz").is_none());
+
+        assert!(matches!(parse("n 20"), Some(Action::Steps(20))));
+        assert!(matches!(parse("m a000"), Some(Action::Dump(0xA000))));
+        assert!(parse("m").is_none());
     }
 }

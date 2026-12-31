@@ -62,4 +62,8 @@ impl<B: Board> Debugger<B> {
     pub fn next_instruction(&self) -> B::Line {
         self.board.next_instruction()
     }
+
+    pub fn peek(&self, addr: u16) -> u8 {
+        self.board.peek(addr)
+    }
 }

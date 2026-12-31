@@ -50,6 +50,7 @@ fn run_gives_control_back_when_the_budget_is_spent() {
         Event::Running
     ));
 }
+
 #[test]
 fn shows_the_instruction_about_to_run() {
     let mut dbg = debugger(&[0xEA, 0xA9, 0x42]); // NOP, LDA #$42
@@ -58,4 +59,11 @@ fn shows_the_instruction_about_to_run() {
     assert_eq!(dbg.next_instruction().to_string(), "NOP");
     dbg.step();
     assert_eq!(dbg.next_instruction().to_string(), "LDA #$42");
+}
+
+#[test]
+fn peek_shows_memory() {
+    let dbg = debugger(&[0xEA, 0xA9]);
+
+    assert_eq!(dbg.peek(0x8001), 0xA9);
 }

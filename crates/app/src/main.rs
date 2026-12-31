@@ -21,6 +21,19 @@ fn main() -> io::Result<()> {
                 Event::BreakSet(addr) => println!("breakpoint at {addr:04x}"),
             },
             Some(Action::Quit) => break,
+            Some(Action::Steps(count)) => {
+                for _ in 0..count {
+                    let snap = dbg.step();
+                    println!("{snap} {}", dbg.next_instruction());
+                }
+            }
+            Some(Action::Dump(addr)) => {
+                print!("{addr:04X}:");
+                for offset in 0..16 {
+                    print!(" {:02X}", dbg.peek(addr.wrapping_add(offset)));
+                }
+                println!();
+            }
             None => println!("?"),
         }
     }

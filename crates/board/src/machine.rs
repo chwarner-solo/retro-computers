@@ -68,4 +68,7 @@ impl<B: Bus> Board for Machine<B> {
         let bytes = [0, 1, 2].map(|i| self.bus.peek(pc.wrapping_add(i)));
         disassemble(bytes, pc)
     }
+    fn peek(&self, addr: u16) -> u8 {
+        self.bus.peek(addr)
+    }
 }

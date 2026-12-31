@@ -32,6 +32,7 @@ pub trait Board {
     fn clock(&mut self) -> Progress;
     fn inspect(&self) -> Self::Snapshot;
     fn next_instruction(&self) -> Self::Line;
+    fn peek(&self, addr: u16) -> u8;
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
