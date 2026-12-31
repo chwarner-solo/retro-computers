@@ -14,6 +14,10 @@ pub trait Bus {
     fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, value: u8);
     fn peek(&self, addr: u16) -> u8;
+    fn tick(&mut self) {}
+    fn lines(&self) -> Lines {
+        Lines::default()
+    }
 }
 
 pub enum Progress {
@@ -28,4 +32,10 @@ pub trait Board {
     fn clock(&mut self) -> Progress;
     fn inspect(&self) -> Self::Snapshot;
     fn next_instruction(&self) -> Self::Line;
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Lines {
+    pub irq: bool,
+    pub nmi: bool,
 }

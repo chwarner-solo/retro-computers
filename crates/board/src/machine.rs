@@ -24,13 +24,21 @@ impl<B: Bus> Machine<B> {
     }
 
     pub fn tick(&mut self) -> BusCycle {
-        let (cpu, cycle) = self.cpu.tick(Input::data(self.data));
+        let lines = self.bus.lines();
+        let input = Input {
+            irq: lines.irq,
+            nmi: lines.nmi,
+            ..Input::data(self.data)
+        };
+        let (cpu, cycle) = self.cpu.tick(input);
         self.cpu = cpu;
 
         match cycle.op {
             Op::Read => self.data = self.bus.read(cycle.addr),
             Op::Write(value) => self.bus.write(cycle.addr, value),
         }
+
+        self.bus.tick();
 
         cycle
     }
