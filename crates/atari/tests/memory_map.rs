@@ -5,7 +5,7 @@ fn atari() -> Atari130Xe {
     let mut os = vec![0; 0x4000];
     os[0x0000] = 0xC0; // appears at $C000
     os[0x3FFC] = 0x34; // appears at $FFFC
-    Atari130Xe::new(os)
+    Atari130Xe::new(os, vec![0; 0x2000])
 }
 
 #[test]
