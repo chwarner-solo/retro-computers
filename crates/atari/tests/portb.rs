@@ -36,3 +36,17 @@ fn clearing_bit_0_swaps_the_os_for_ram() {
 
     assert_eq!(bus.read(0xC000), 0x42);
 }
+
+#[test]
+fn clearing_bit_7_maps_self_test_rom_at_5000() {
+    let mut os = vec![0x05; 0x4000];
+    os[0x1000] = 0x5E; // the part hidden under the I/O chips
+    let mut bus = Atari130Xe::new(os, vec![0xBA; 0x2000]);
+
+    set_portb(&mut bus, 0x7F);
+    bus.write(0x5000, 0x42);
+    assert_eq!(bus.read(0x5000), 0x5E);
+
+    set_portb(&mut bus, 0xFF);
+    assert_eq!(bus.read(0x5000), 0x00); // RAM again, untouched
+}

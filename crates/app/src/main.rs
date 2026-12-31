@@ -1,6 +1,7 @@
 mod command;
 
-use std::io;
+use std::collections::HashSet;
+use std::io::{self, Write};
 
 use atari::Atari130Xe;
 use board::{Debugger, Event, Machine};
@@ -33,6 +34,20 @@ fn main() -> io::Result<()> {
                     print!(" {:02X}", dbg.peek(addr.wrapping_add(offset)));
                 }
                 println!();
+            }
+            Some(Action::Trace(stop)) => {
+                let mut out = std::fs::File::create("trace.txt")?;
+                let mut seen = HashSet::new();
+                for _ in 0..5_000_000 {
+                    let snap = dbg.step();
+                    if seen.insert(snap.pc) {
+                        writeln!(out, "{snap} {}", dbg.next_instruction())?;
+                    }
+                    if snap.pc == stop || snap.jammed {
+                        break;
+                    }
+                }
+                println!("Write trace.txt ({} addresses)", seen.len());
             }
             None => println!("?"),
         }

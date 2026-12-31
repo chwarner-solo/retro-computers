@@ -4,6 +4,7 @@ pub enum Action {
     Send(Command),
     Steps(u32),
     Dump(u16),
+    Trace(u16),
     Quit,
 }
 
@@ -17,6 +18,7 @@ pub fn parse(line: &str) -> Option<Action> {
         "q" => return Some(Action::Quit),
         "n" => return Some(Action::Steps(words.next()?.parse().ok()?)),
         "m" => return Some(Action::Dump(u16::from_str_radix(words.next()?, 16).ok()?)),
+        "t" => return Some(Action::Trace(u16::from_str_radix(words.next()?, 16).ok()?)),
         _ => return None,
     };
 
