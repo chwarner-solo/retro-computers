@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "atari"
+version = "0.1.0"
+dependencies = [
+ "board",
+]
+
+[[package]]
 name = "board"
 version = "0.1.0"
 dependencies = [
