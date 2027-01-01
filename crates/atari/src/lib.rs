@@ -47,6 +47,9 @@ impl Atari130Xe {
             os,
         }
     }
+    pub fn frame(&self) -> &[u8] {
+        self.antic.frame()
+    }
 }
 
 impl Bus for Atari130Xe {
@@ -83,7 +86,7 @@ impl Bus for Atari130Xe {
     }
 
     fn tick(&mut self) {
-        self.antic.tick();
+        self.antic.tick(&self.ram, &self.os);
         self.pokey.tick();
     }
 
