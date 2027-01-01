@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::{Board, Progress};
+use crate::{Board, Stop, runner};
 
 pub struct Debugger<B: Board> {
     board: B,
@@ -30,8 +30,7 @@ impl<B: Board> Debugger<B> {
     }
 
     pub fn step(&mut self) -> B::Snapshot {
-        while matches!(self.board.clock(), Progress::Busy) {}
-        self.board.inspect()
+        runner::step(&mut self.board)
     }
 
     pub fn handle(&mut self, command: Command) -> Event<B::Snapshot> {
@@ -46,17 +45,10 @@ impl<B: Board> Debugger<B> {
     }
 
     fn run(&mut self, cycles: u32) -> Event<B::Snapshot> {
-        for _ in 0..cycles {
-            match self.board.clock() {
-                Progress::Halted => return Event::Stopped(self.board.inspect()),
-                Progress::Fetch(addr) if self.breakpoints.contains(&addr) => {
-                    return Event::Stopped(self.board.inspect());
-                }
-                _ => {}
-            }
+        match runner::run(&mut self.board, cycles, &self.breakpoints) {
+            Stop::Budget => Event::Running,
+            Stop::Halted | Stop::Breakpoint(_) => Event::Stopped(self.board.inspect()),
         }
-
-        Event::Running
     }
 
     pub fn next_instruction(&self) -> B::Line {

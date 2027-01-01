@@ -2,11 +2,13 @@ mod debugger;
 mod flat_ram;
 mod machine;
 mod memory_map;
+mod runner;
 
 pub use debugger::{Command, Debugger, Event};
 pub use flat_ram::FlatRam;
 pub use machine::Machine;
 pub use memory_map::MemoryMap;
+pub use runner::{Stop, run};
 
 use core::fmt::Display;
 
