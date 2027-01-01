@@ -125,8 +125,16 @@ fn mode_2_renders_glyph_and_inverse_character_from_chbase() {
     bus.write(0xD403, 0x06); // DLISTH
     bus.write(0xD400, 0x22); // DMACTL -> normal width + DL DMA
 
+    bus.write(0xD017, 0x0E); // COLPF (forground)
+    bus.write(0xD018, 0x00); // COLPF (background)
+
     run(&mut bus, 1);
 
     let line0 = &bus.frame()[..16];
-    assert_eq!(line0, &[1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    assert_eq!(
+        line0,
+        &[
+            0x0E, 0, 0x0E, 0, 0, 0x0E, 0, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E, 0x0E
+        ]
+    );
 }

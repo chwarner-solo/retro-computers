@@ -42,11 +42,12 @@ fn main() -> io::Result<()> {
                 let mut any = false;
                 for y in 0..240 {
                     let row = &frame[y * 320..(y + 1) * 320];
-                    if row.iter().any(|&p| p != 0) {
+                    let bg = row[0];
+                    if row.iter().any(|&p| p != bg) {
                         any = true;
                         let line: String = row[..80]
                             .iter()
-                            .map(|&p| if p != 0 { '█' } else { ' ' })
+                            .map(|&p| if p != bg { '█' } else { ' ' })
                             .collect();
                         println!("{line}");
                     }

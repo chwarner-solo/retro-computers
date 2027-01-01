@@ -1,3 +1,5 @@
+use crate::gtia::Gtia;
+
 const CYCLES_PER_LINE: u16 = 114;
 const LINES_PER_FRAME: u16 = 262; // NTSC
 const VBLANK_LINE: u16 = 248;
@@ -67,7 +69,7 @@ impl Antic {
         &self.frame
     }
 
-    pub(crate) fn tick(&mut self, ram: &[u8], os: &[u8]) {
+    pub(crate) fn tick(&mut self, ram: &[u8], os: &[u8], gtia: &Gtia) {
         self.cycle += 1;
         if self.cycle < CYCLES_PER_LINE {
             return;
@@ -97,10 +99,10 @@ impl Antic {
         if self.row_lines_left > 0 {
             if usize::from(finished_line) < SCREEN_HEIGHT {
                 if self.row_mode == 0x02 {
-                    self.render_mode2_line(usize::from(finished_line), ram, os);
+                    self.render_mode2_line(usize::from(finished_line), ram, os, gtia);
                 } else {
                     let row_start = usize::from(finished_line) * SCREEN_WIDTH;
-                    self.frame[row_start..row_start + SCREEN_WIDTH].fill(0);
+                    self.frame[row_start..row_start + SCREEN_WIDTH].fill(gtia.colbk());
                 }
             }
 
@@ -182,10 +184,12 @@ impl Antic {
         }
     }
 
-    fn render_mode2_line(&mut self, y: usize, ram: &[u8], os: &[u8]) {
+    fn render_mode2_line(&mut self, y: usize, ram: &[u8], os: &[u8], gtia: &Gtia) {
         let charset_base = u16::from(self.chbase & 0xFC) << 8;
         let invert_enabled = self.chactl & CHACTL_INVERSE != 0;
         let row_start = y * SCREEN_WIDTH;
+        let fg = gtia.colpf1();
+        let bg = gtia.colpf2();
 
         for col in 00..MODE2_COLS {
             let code = ram[usize::from(self.mem_addr.wrapping_add(col as u16))];
@@ -200,7 +204,7 @@ impl Antic {
             }
             let px_start = row_start + col * 8;
             for bit in 0..8 {
-                self.frame[px_start + bit] = (bits >> (7 - bit)) & 1;
+                self.frame[px_start + bit] = if bits >> (7 - bit) & 1 != 0 { fg } else { bg };
             }
         }
     }

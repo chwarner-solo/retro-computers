@@ -1,9 +1,11 @@
 mod antic;
+mod gtia;
 mod pia;
 mod pokey;
 
 use antic::Antic;
 use board::{Bus, Lines};
+use gtia::Gtia;
 use pia::Pia;
 use pokey::Pokey;
 
@@ -32,6 +34,7 @@ pub struct Atari130Xe {
     pia: Pia,
     antic: Antic,
     pokey: Pokey,
+    gtia: Gtia,
 }
 
 impl Atari130Xe {
@@ -43,6 +46,7 @@ impl Atari130Xe {
             pia: Pia::default(),
             antic: Antic::default(),
             pokey: Pokey::default(),
+            gtia: Gtia::default(),
             basic,
             os,
         }
@@ -61,6 +65,7 @@ impl Bus for Atari130Xe {
         match region(addr, self.pia.port_b()) {
             Region::Ram => self.ram[usize::from(addr)] = value,
             Region::Io => match addr >> 8 {
+                0xD0 => self.gtia.write(addr, value),
                 0xD2 => self.pokey.write(addr, value),
                 0xD3 => self.pia.write(addr, value),
                 0xD4 => self.antic.write(addr, value),
@@ -77,6 +82,7 @@ impl Bus for Atari130Xe {
             Region::Os => self.os[usize::from(addr - 0xC000)],
             Region::SelfTest => self.os[usize::from(addr - 0x4000)], // $5000 -> ROM offset $1000
             Region::Io => match addr >> 8 {
+                0xD0 => self.gtia.read(addr),
                 0xD2 => self.pokey.read(addr),
                 0xD3 => self.pia.read(addr),
                 0xD4 => self.antic.read(addr),
@@ -86,7 +92,7 @@ impl Bus for Atari130Xe {
     }
 
     fn tick(&mut self) {
-        self.antic.tick(&self.ram, &self.os);
+        self.antic.tick(&self.ram, &self.os, &self.gtia);
         self.pokey.tick();
     }
 
