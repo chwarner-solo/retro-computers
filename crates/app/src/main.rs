@@ -11,9 +11,9 @@ fn main() -> io::Result<()> {
     let os = std::fs::read("roms/ATARIXL.ROM")?;
     let basic = std::fs::read("roms/ATARIBAS.ROM")?;
 
-    let mut dbg = Debugger::new(Machine::new(Atari130Xe::new(os, basic)));
+    let mut dbg = Debugger::new(Machine::new(Atari130Xe::new(os.clone(), basic.clone())));
 
-    println!("enter = step, r = run, b <hex> = break, q = quit");
+    println!("enter = step, r = run, b <hex> = break, t <hex> = trace, reset = reboot, q = quit");
     for line in io::stdin().lines() {
         match command::parse(&line?) {
             Some(Action::Send(cmd)) => match dbg.handle(cmd) {
@@ -48,6 +48,10 @@ fn main() -> io::Result<()> {
                     }
                 }
                 println!("Write trace.txt ({} addresses)", seen.len());
+            }
+            Some(Action::Reset) => {
+                dbg = Debugger::new(Machine::new(Atari130Xe::new(os.clone(), basic.clone())));
+                println!("reset");
             }
             None => println!("?"),
         }
