@@ -1,7 +1,11 @@
+mod antic;
 mod pia;
+mod pokey;
 
-use board::Bus;
+use antic::Antic;
+use board::{Bus, Lines};
 use pia::Pia;
+use pokey::Pokey;
 
 enum Region {
     Ram,
@@ -26,6 +30,8 @@ pub struct Atari130Xe {
     os: Vec<u8>,
     basic: Vec<u8>,
     pia: Pia,
+    antic: Antic,
+    pokey: Pokey,
 }
 
 impl Atari130Xe {
@@ -35,6 +41,8 @@ impl Atari130Xe {
         Self {
             ram: vec![0; 0x1_0000],
             pia: Pia::default(),
+            antic: Antic::default(),
+            pokey: Pokey::default(),
             basic,
             os,
         }
@@ -49,7 +57,12 @@ impl Bus for Atari130Xe {
     fn write(&mut self, addr: u16, value: u8) {
         match region(addr, self.pia.port_b()) {
             Region::Ram => self.ram[usize::from(addr)] = value,
-            Region::Io if addr >> 8 == 0xD3 => self.pia.write(addr, value),
+            Region::Io => match addr >> 8 {
+                0xD2 => self.pokey.write(addr, value),
+                0xD3 => self.pia.write(addr, value),
+                0xD4 => self.antic.write(addr, value),
+                _ => {}
+            },
             _ => {}
         }
     }
@@ -60,8 +73,24 @@ impl Bus for Atari130Xe {
             Region::Ram => self.ram[usize::from(addr)],
             Region::Os => self.os[usize::from(addr - 0xC000)],
             Region::SelfTest => self.os[usize::from(addr - 0x4000)], // $5000 -> ROM offset $1000
-            Region::Io if addr >> 8 == 0xD3 => self.pia.read(addr),
-            Region::Io => 0xFF,
+            Region::Io => match addr >> 8 {
+                0xD2 => self.pokey.read(addr),
+                0xD3 => self.pia.read(addr),
+                0xD4 => self.antic.read(addr),
+                _ => 0xFF,
+            },
+        }
+    }
+
+    fn tick(&mut self) {
+        self.antic.tick();
+        self.pokey.tick();
+    }
+
+    fn lines(&self) -> Lines {
+        Lines {
+            irq: self.pokey.irq(),
+            nmi: self.antic.nmi(),
         }
     }
 }
