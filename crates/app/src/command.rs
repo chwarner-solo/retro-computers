@@ -5,6 +5,7 @@ pub enum Action {
     Steps(u32),
     Dump(u16),
     Trace(u16),
+    Screen,
     Reset,
     Quit,
 }
@@ -21,6 +22,7 @@ pub fn parse(line: &str) -> Option<Action> {
         "m" => return Some(Action::Dump(u16::from_str_radix(words.next()?, 16).ok()?)),
         "t" => return Some(Action::Trace(u16::from_str_radix(words.next()?, 16).ok()?)),
         "reset" => return Some(Action::Reset),
+        "screen" => return Some(Action::Screen),
         _ => return None,
     };
 
@@ -52,5 +54,6 @@ mod tests {
         assert!(matches!(parse("t c420"), Some(Action::Trace(0xC420))));
         assert!(parse("t").is_none());
         assert!(matches!(parse("reset"), Some(Action::Reset)));
+        assert!(matches!(parse("screen"), Some(Action::Screen)));
     }
 }

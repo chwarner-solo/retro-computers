@@ -58,4 +58,8 @@ impl<B: Board> Debugger<B> {
     pub fn peek(&self, addr: u16) -> u8 {
         self.board.peek(addr)
     }
+
+    pub fn board(&self) -> &B {
+        &self.board
+    }
 }

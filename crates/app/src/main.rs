@@ -13,7 +13,9 @@ fn main() -> io::Result<()> {
 
     let mut dbg = Debugger::new(Machine::new(Atari130Xe::new(os.clone(), basic.clone())));
 
-    println!("enter = step, r = run, b <hex> = break, t <hex> = trace, reset = reboot, q = quit");
+    println!(
+        "enter = step, r = run, b <hex> = break, t <hex> = trace, screen = draw, reset = reboot, q = quit"
+    );
     for line in io::stdin().lines() {
         match command::parse(&line?) {
             Some(Action::Send(cmd)) => match dbg.handle(cmd) {
@@ -34,6 +36,24 @@ fn main() -> io::Result<()> {
                     print!(" {:02X}", dbg.peek(addr.wrapping_add(offset)));
                 }
                 println!();
+            }
+            Some(Action::Screen) => {
+                let frame = dbg.board().bus().frame();
+                let mut any = false;
+                for y in 0..240 {
+                    let row = &frame[y * 320..(y + 1) * 320];
+                    if row.iter().any(|&p| p != 0) {
+                        any = true;
+                        let line: String = row[..80]
+                            .iter()
+                            .map(|&p| if p != 0 { '█' } else { ' ' })
+                            .collect();
+                        println!("{line}");
+                    }
+                }
+                if !any {
+                    println!("(blank screen)");
+                }
             }
             Some(Action::Trace(stop)) => {
                 let mut out = std::fs::File::create("trace.txt")?;

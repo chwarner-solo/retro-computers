@@ -19,6 +19,10 @@ impl<B: Bus> Machine<B> {
         }
     }
 
+    pub fn bus(&self) -> &B {
+        &self.bus
+    }
+
     pub fn bus_mut(&mut self) -> &mut B {
         &mut self.bus
     }

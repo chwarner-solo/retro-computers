@@ -95,8 +95,13 @@ impl Antic {
         }
 
         if self.row_lines_left > 0 {
-            if self.row_mode == 0x02 && usize::from(finished_line) < SCREEN_HEIGHT {
-                self.render_mode2_line(usize::from(finished_line), ram, os);
+            if usize::from(finished_line) < SCREEN_HEIGHT {
+                if self.row_mode == 0x02 {
+                    self.render_mode2_line(usize::from(finished_line), ram, os);
+                } else {
+                    let row_start = usize::from(finished_line) * SCREEN_WIDTH;
+                    self.frame[row_start..row_start + SCREEN_WIDTH].fill(0);
+                }
             }
 
             self.row_line += 1;
