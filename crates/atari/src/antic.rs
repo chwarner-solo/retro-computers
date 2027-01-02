@@ -188,8 +188,8 @@ impl Antic {
         let charset_base = u16::from(self.chbase & 0xFC) << 8;
         let invert_enabled = self.chactl & CHACTL_INVERSE != 0;
         let row_start = y * SCREEN_WIDTH;
-        let fg = gtia.colpf1();
         let bg = gtia.colpf2();
+        let fg = (bg & 0xF0) | (gtia.colpf1() & 0x0E);
 
         for col in 00..MODE2_COLS {
             let code = ram[usize::from(self.mem_addr.wrapping_add(col as u16))];

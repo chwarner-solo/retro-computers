@@ -1,0 +1,9 @@
+[package]
+name = "gui"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+atari = { path = "../atari" }
+board = { path = "../board" }
+minifb = "0.28"

@@ -54,6 +54,14 @@ impl Atari130Xe {
     pub fn frame(&self) -> &[u8] {
         self.antic.frame()
     }
+
+    pub fn key_down(&mut self, code: u8) {
+        self.pokey.key_down(code);
+    }
+
+    pub fn key_up(&mut self) {
+        self.pokey.key_up();
+    }
 }
 
 impl Bus for Atari130Xe {

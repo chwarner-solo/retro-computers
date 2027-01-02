@@ -56,3 +56,26 @@ fn finishing_transmission_asserts_xmtdon_irq_when_enabled() {
     assert_eq!(bus.read(0xD20E) & 0x08, 0);
     assert!(bus.lines().irq);
 }
+
+#[test]
+fn key_down_latches_kbcode_clears_skstat_bit_2_and_asserts_key_irq() {
+    let mut bus = atari();
+    bus.write(0xD20E, 0x40); // IRQEN: enable keyboard IRQ (bit 6)
+
+    bus.key_down(0x3F); // Atari scan code for 'A'
+
+    assert_eq!(bus.read(0xD209), 0x3F); // KBCODE
+    assert_eq!(bus.read(0xD20F) & 0x04, 0); // SKSTAT bit 2 low while held
+    assert_eq!(bus.read(0xD20E) & 0x40, 0); // IRQST bit 6 low (pending)
+    assert!(bus.lines().irq);
+}
+
+#[test]
+fn key_up_releases_skstat_bit_2() {
+    let mut bus = atari();
+    bus.key_down(0x3F);
+    assert_eq!(bus.read(0xD20F) & 0x04, 0);
+
+    bus.key_up();
+    assert_ne!(bus.read(0xD20F) & 0x04, 0);
+}
